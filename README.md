@@ -61,7 +61,7 @@ python -m mematore.server --http   # su http://127.0.0.1:8000/mcp
 
 Se `meme-dataset` sta altrove, indicala con la variabile `MEME_DATASET_DIR`.
 
-Il server HTTP non ha autenticazione: per ora va usato solo in locale.
+Il server HTTP non ha autenticazione né limiti di frequenza: chi conosce l'indirizzo può usarlo. Per esporlo online servono almeno i limiti.
 
 ## Le tue immagini
 
@@ -70,7 +70,20 @@ Si possono usare in due modi, anche insieme:
 - **Dentro il meme**, per i template che lo prevedono (campo `pictures` del dataset): al posto del volto di un personaggio, o in un punto libero come quello che l'omino di "C'mon do something" tocca col bastone. Lo sfondo viene tolto da solo; per i volti resta solo la testa. È un ritaglio incollato, non un face swap realistico.
 - **Affiancate** a un meme o tra loro, in riga o in colonna, con una didascalia sopra.
 
-In Claude Desktop le foto allegate alla chat non arrivano agli strumenti: indica il percorso del file, il suo nome se sta in Download, Scrivania o Immagini (oppure nella cartella `MEME_PHOTOS_DIR`), o un link. Per esempio: "metti la faccia di marco.jpg su Drake, no alla palestra, sì al divano".
+Una foto si può indicare con il percorso del file, con il suo nome se sta in Download, Scrivania o Immagini (oppure nella cartella `MEME_PHOTOS_DIR`), o con un link. Per esempio: "metti la faccia di marco.jpg su Drake, no alla palestra, sì al divano".
+
+### Foto allegate in chat
+
+Il modello vede la foto allegata ma non può copiarne il contenuto nella chiamata a uno strumento: deve farlo l'app. Servono il server online in HTTPS e, a seconda del client:
+
+- **ChatGPT**: passa gli allegati da sé nell'argomento `attachments` (`openai/fileParams`).
+- **Claude**: con `MEMATORE_PUBLIC_URL` impostato c'è lo strumento `new_upload_link`, e Claude carica la foto dalla sandbox di esecuzione codice. In Claude va attivata l'esecuzione codice con accesso di rete al dominio del server.
+
+```bash
+MEMATORE_PUBLIC_URL=https://meme.example.com python -m mematore.server --http
+```
+
+Le foto caricate restano in memoria per 30 minuti e non vengono scritte su disco. Con Claude Desktop e il server locale (stdio) gli allegati non arrivano: usa il nome del file.
 
 Funzionano meglio foto con un solo volto, non di profilo. Se ce ne sono più di uno viene preso il più grande.
 
