@@ -1,4 +1,4 @@
-"""Read the picture a user wants in a meme: a file on this computer, a web address or a data URI."""
+"""Read the picture a user wants in a meme: a file on this computer, a web address, a data URI or an upload."""
 import base64
 import io
 import ipaddress
@@ -10,6 +10,7 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 from PIL import Image, ImageOps
 
+from . import uploads
 from .render import MAX_SIDE, RenderError
 
 MAX_BYTES = 20 * 1024 * 1024
@@ -26,6 +27,10 @@ def load_picture(source, local_files=True):
     source = source.strip()
     if source.startswith("data:"):
         data = _from_data_uri(source)
+    elif source.startswith("upload:"):
+        data = uploads.get(source.removeprefix("upload:"))
+        if data is None:
+            raise RenderError(f"nothing was uploaded as '{source}', or it expired: ask for a new link")
     elif source.lower().startswith(("http://", "https://")):
         data = _download(source)
     elif local_files:
