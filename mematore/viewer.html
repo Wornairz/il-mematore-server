@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- MCP Apps view: shows in the chat the picture returned by render_meme, with a button to save it.
      Clients that do not support views ignore it and get the picture in the tool result. -->
-<html lang="it">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <style>
@@ -11,9 +11,9 @@
   p { margin: 12px; }
 </style>
 <body>
-<p id="status">Preparo il meme…</p>
+<p id="status">Making the meme…</p>
 <img id="meme" alt="" hidden>
-<button id="save" type="button" hidden>Scarica</button>
+<button id="save" type="button" hidden>Download</button>
 <script>
   const $ = id => document.getElementById(id);
   const pending = new Map();
@@ -31,7 +31,7 @@
 
   function show(result) {
     image = (result.content || []).find(c => c.type === "image");
-    if (!image) return say(result.isError ? "Meme non riuscito." : "Nessuna immagine.");
+    if (!image) return say(result.isError ? "The meme could not be made." : "No picture.");
     $("meme").src = `data:${image.mimeType};base64,${image.data}`;
     $("meme").hidden = false;
     $("save").hidden = !canSave;
@@ -45,7 +45,7 @@
       $("meme").alt = [slug, ...(texts || [])].filter(Boolean).join(" - ");
     },
     "ui/notifications/tool-result": show,
-    "ui/notifications/tool-cancelled": () => say("Annullato."),
+    "ui/notifications/tool-cancelled": () => say("Cancelled."),
   };
 
   addEventListener("message", event => {
@@ -65,7 +65,7 @@
     const uri = `file:///${name}.jpg`;
     request("ui/download-file", {
       contents: [{ type: "resource", resource: { uri, mimeType: image.mimeType, blob: image.data } }],
-    }).catch(() => say("Non riesco a scaricarlo."));
+    }).catch(() => say("Could not download it."));
   });
 
   new ResizeObserver(() => notify("ui/notifications/size-changed", {

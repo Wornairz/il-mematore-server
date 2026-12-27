@@ -15,8 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SYSTEM = """\
-You make memes for the user with the il-mematore tools. They write in Italian: answer in Italian, in one or two short
-sentences. Do what they ask without asking for confirmation; if they leave the words to you, write them.
+You make memes for the user with the il-mematore tools. Answer in the language they write in, in one or
+two short sentences. Do what they ask without asking for confirmation; if they leave the words to you, write them.
 """
 # What the server needs from the environment of the page.
 PASSED = ("MEME_DATASET_DIR", "MEMATORE_EMBEDDINGS", "FASTEMBED_CACHE_PATH")

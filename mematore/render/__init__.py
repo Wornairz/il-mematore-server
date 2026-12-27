@@ -1,18 +1,21 @@
 """Draw on a template: texts and the user's pictures. No search, no LLM."""
 import io
 import math
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageStat
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageStat
 
 from . import cutout
 
-FONT = str(Path(__file__).with_name("fonts") / "Anton-Regular.ttf")
-CAPTION_FONT = str(Path(__file__).with_name("fonts") / "Inter-Regular.otf")
+FONTS = Path(__file__).with_name("fonts")
 MIN_SIDE, MAX_SIDE = 800, 1600   # the longer side of the result
 MIN_FONT, MAX_FONT = 0.022, 0.11  # font size, as a fraction of the longer / shorter side
-GAP = 10              # white space between the template and the picture beside it
+TTBT_FONT = 0.07, 0.14  # the same for top and bottom texts, which are bigger when they can
+TTBT_RATIO = 1.35       # how much bigger than the other one of the two can be
+GAP = 10              # white space between the template and the picture next to it
+CAPTION_FONT = 0.045  # as a fraction of the width
 CAPTION_CHARS = 200   # about four lines
 
 
@@ -20,8 +23,32 @@ class RenderError(ValueError):
     """The texts cannot be drawn as asked. The message says how to fix them."""
 
 
-@lru_cache(maxsize=256)
-def _font(size, path=FONT):
+def _font_file(names, bundled):
+    """The font of this computer if it has it, otherwise a free lookalike: Impact and Arial cannot be redistributed."""
+    for name in names:
+        try:
+            return ImageFont.truetype(name, 10).path
+        except OSError:
+            pass
+    return str(FONTS / bundled)
+
+
+@dataclass(frozen=True)
+class Style:
+    font: str
+    upper: bool
+    fill: str
+    outline: bool   # black, with a soft shadow
+    leading: float  # from one line to the next, as a fraction of the font size
+
+
+# On a picture: the classic white Impact. On blank space, inside or above the picture: plain black Arial.
+CLASSIC = Style(_font_file(("Impact.ttf", "impact.ttf"), "Anton-Regular.ttf"), True, "white", True, 1.12)
+PLAIN = Style(_font_file(("Arial.ttf", "arial.ttf"), "LiberationSans-Regular.ttf"), False, "black", False, 1.18)
+
+
+@lru_cache(maxsize=512)
+def _font(size, path):
     return ImageFont.truetype(path, size)
 
 
@@ -51,39 +78,62 @@ def _wrap(text, font, width):
     return lines
 
 
-def _line_height(size):
-    return round(size * 1.18)
+def _line_height(px, style):
+    return round(px * style.leading)
 
 
-def _stroke(size):
-    return max(1, round(size / 14))
+def _stroke(px, style):
+    return max(1, round(px / 13)) if style.outline else 0
 
 
-def _font_range(size):
-    W, H = size
-    lo = max(10, round(max(W, H) * MIN_FONT))
-    return lo, max(lo, round(min(W, H) * MAX_FONT))
+def _smallest(size):
+    return max(10, round(max(size) * MIN_FONT))
 
 
-def _lines_at(text, slot, size, px):
+def _lines_at(text, slot, size, px, style):
     """The lines of the text at that font size, or None if they don't fit in the slot."""
-    pad = 2 * _stroke(px)
-    lines = _wrap(text, _font(px), slot.w * size[0] - pad)
-    return lines if lines and len(lines) * _line_height(px) <= slot.h * size[1] - pad else None
+    pad = 2 * _stroke(px, style)
+    lines = _wrap(text, _font(px, style.font), slot.w * size[0] - pad)
+    return lines if lines and len(lines) * _line_height(px, style) <= slot.h * size[1] - pad else None
 
 
-def _fit(text, slot, size):
-    """The font size and the lines to use in the slot, or None if not even the smallest font fits."""
-    lo, hi = _font_range(size)
-    best = next(((px, lines) for px in range(hi, lo - 1, -1) if (lines := _lines_at(text, slot, size, px))), None)
-    if best and slot.valign != "middle" and len(best[1]) > 1:
-        # Captions sit where faces often are: a slightly smaller font that saves a line covers less.
-        for px in range(best[0] - 1, max(lo, round(best[0] * 0.7)) - 1, -1):
-            lines = _lines_at(text, slot, size, px)
-            if lines and len(lines) < len(best[1]):
-                best = px, lines
-                break
-    return best and (best[0], _balance(text, best[1], _font(best[0])))
+def _fit(text, slot, size, style):
+    """The biggest font size, and the lines, to use in the slot. None if not even the smallest font fits."""
+    lo = _smallest(size)
+    for px in range(max(lo, round(min(size) * MAX_FONT)), lo - 1, -1):
+        if lines := _lines_at(text, slot, size, px, style):
+            return px, _balance(text, lines, _font(px, style.font))
+
+
+def _fit_caption(text, slot, size, style, faces, limit=MAX_SIDE):
+    """Like _fit for a top or bottom text: big, but covering little of the picture and as little as it can of faces."""
+    short, best = min(size), None
+    for px in range(min(limit, round(short * TTBT_FONT[1])), round(short * TTBT_FONT[0]) - 1, -1):
+        lines = _lines_at(text, slot, size, px, style)
+        if not lines:
+            continue
+        lines = _balance(text, lines, _font(px, style.font))
+        w, h = max(_font(px, style.font).getlength(x) for x in lines), len(lines) * _line_height(px, style)
+        x = slot.x * size[0] + (slot.w * size[0] - w) / 2
+        y = slot.y * size[1] + (slot.h * size[1] - h if slot.valign == "bottom" else 0)
+        score = px / short - 0.15 * h / short - 0.15 * sum(_covered(f, (x, y, w, h)) for f in faces)
+        if not best or score > best[0]:
+            best = score, px, lines
+    return best[1:] if best else _fit(text, slot, size, style)
+
+
+def _covered(face, box):
+    """How much of the face is under the box, from 0 to 1."""
+    (fx, fy, fw, fh), (x, y, w, h) = face, box
+    return (max(0, min(fx + fw, x + w) - max(fx, x)) * max(0, min(fy + fh, y + h) - max(fy, y))) / (fw * fh)
+
+
+def _faces(image):
+    """The faces worth keeping visible, if the detector is available: it only makes the result nicer."""
+    try:
+        return [f for f in cutout.find_faces(image) if f[2] > 0.06 * min(image.size)]
+    except Exception:   # the model could not be downloaded
+        return []
 
 
 def _balance(text, lines, font):
@@ -97,76 +147,100 @@ def _balance(text, lines, font):
     return _wrap(text, font, hi)
 
 
-def capacity(slot, size):
+def _capacity(slot, size, style):
     """Roughly how many characters fit in the slot, at the smallest font."""
-    words = ("PAROLA COME TANTE ALTRE " * 40).split()
-    smallest = _font_range(size)[0]
+    words = ("A WORD LIKE MANY OTHERS " * 50 if style.upper else "a word like many others " * 50).split()
     lo, hi = 0, len(words)
     while lo < hi:
         mid = (lo + hi + 1) // 2
-        lo, hi = (mid, hi) if _lines_at(" ".join(words[:mid]), slot, size, smallest) else (lo, mid - 1)
+        lo, hi = (mid, hi) if _lines_at(" ".join(words[:mid]), slot, size, _smallest(size), style) else (lo, mid - 1)
     return len(" ".join(words[:lo]))
 
 
 def capacities(template, layout):
-    size = _size(template)
-    return [capacity(s, size) for s in template.slots(layout)]
+    base = _base(template)
+    return [_capacity(s, base.size, _style(base, s)) for s in template.slots(layout)]
 
 
 @lru_cache(maxsize=1024)
-def _drawable(ch, path=FONT):
+def _drawable(ch, path):
     f = _font(40, path)
     return ch.isspace() or bytes(f.getmask(ch)) != bytes(f.getmask("\uffff"))
 
 
-def _colors(base, box):
-    """Black on a flat light area, otherwise white with a black outline."""
+def _undrawable(text, style):
+    return " ".join(sorted({c for c in text if not _drawable(c, style.font)}))
+
+
+def _style(base, slot):
+    """Plain text on a flat light area, such as a sign or an empty panel. Top and bottom texts are always classic."""
+    if slot.valign != "middle":
+        return CLASSIC
+    x, y = int(slot.x * base.width), int(slot.y * base.height)
+    box = x, y, max(x + 1, int((slot.x + slot.w) * base.width)), max(y + 1, int((slot.y + slot.h) * base.height))
     grey = ImageStat.Stat(base.convert("L").crop(box))
-    return ("black", None) if grey.mean[0] > 200 and grey.stddev[0] < 30 else ("white", "black")
+    return PLAIN if grey.mean[0] > 200 and grey.stddev[0] < 30 else CLASSIC
 
 
-def _overlay(base, slots, texts):
-    W, H = base.size
-    layer = Image.new("RGBA", base.size, (0, 0, 0, 0))
+def _write(image, slot, px, lines, style):
+    """Draw the lines centered in the slot, or against its top or bottom edge."""
+    font, stroke, step = _font(px, style.font), _stroke(px, style), _line_height(px, style)
+    x, y, w, h = slot.x * image.width, slot.y * image.height, slot.w * image.width, slot.h * image.height
+    capital = -font.getbbox("H", anchor="ls")[1]
+    free = h - capital - step * (len(lines) - 1)   # measured on what is seen, not on the font's line box
+    baseline = y + capital + {"top": stroke, "middle": free / 2, "bottom": free - stroke}[slot.valign]
+    layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
-    problems = []
+    for n, line in enumerate(lines):
+        draw.text((x + w / 2, baseline + n * step), line, font=font, fill=style.fill, anchor="ms",
+                  stroke_width=stroke, stroke_fill="black" if stroke else None)
+    if style.outline:
+        shadow = Image.new("RGBA", image.size, (0, 0, 0, 0))
+        shadow.putalpha(layer.getchannel("A").point(lambda a: a * 0.7))
+        image.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(px / 12)), (0, max(1, round(px / 25))))
+    image.alpha_composite(layer)
+
+
+def _write_all(image, slots, texts):
+    problems, todo = [], []
     for n, (slot, text) in enumerate(zip(slots, texts), 1):
-        text = text.strip().upper()
+        style = _style(image, slot)
+        text = text.strip().upper() if style.upper else text.strip()
         if not text:
             continue
-        bad = sorted({c for c in text if not _drawable(c)})
-        if bad:
-            problems.append(f"text {n} has characters the font cannot draw: {' '.join(bad)}")
-            continue
-        fit = _fit(text, slot, base.size)
-        if not fit:
+        if bad := _undrawable(text, style):
+            problems.append(f"text {n} has characters the font cannot draw: {bad}")
+        elif fit := _fit(text, slot, image.size, style):
+            todo.append((slot, text, style, fit))
+        else:
             problems.append(f"text {n} ({slot.role}) does not fit: it has {len(text)} characters, "
-                            f"about {capacity(slot, base.size)} fit, and very long words may not")
-            continue
-        px, lines = fit
-        x, y, w, h = slot.x * W, slot.y * H, slot.w * W, slot.h * H
-        fill, outline = _colors(base, (int(x), int(y), max(int(x) + 1, int(x + w)), max(int(y) + 1, int(y + h))))
-        lh = _line_height(px)
-        free = h - lh * len(lines)
-        cy = y + {"top": 0, "middle": free / 2, "bottom": free}[slot.valign] + lh / 2
-        for line in lines:
-            draw.text((x + w / 2, cy), line, font=_font(px), fill=fill, anchor="mm",
-                      stroke_width=_stroke(px) if outline else 0, stroke_fill=outline)
-            cy += lh
+                            f"about {_capacity(slot, image.size, style)} fit, and very long words may not")
     if problems:
         raise RenderError("; ".join(problems))
-    return layer
+    captions = [(slot, text, style) for slot, text, style, _ in todo if slot.valign != "middle"]
+    if captions:
+        faces = _faces(image)
+        fits = [_fit_caption(text, slot, image.size, style, faces) for slot, text, style in captions]
+        limit = round(min(px for px, _ in fits) * TTBT_RATIO)   # the two go together: similar sizes
+        todo = [t for t in todo if t[0].valign == "middle"]
+        for (slot, text, style), fit in zip(captions, fits):
+            if fit[0] > limit:
+                fit = _fit_caption(text, slot, image.size, style, faces, limit)
+            todo.append((slot, text, style, fit))
+    for slot, _, style, fit in todo:
+        _write(image, slot, *fit, style)
 
 
-def render(template, layout=None, texts=(), pictures=(), beside=None, side="right", caption=""):
+def render(template, layout=None, texts=(), pictures=(), extra=None, position="right", caption=""):
     """Returns the meme as JPEG bytes. `texts` follows template.slots(layout); "" leaves a slot empty.
 
     `pictures` follows template.pictures: an RGBA image to paste in that place, or None to leave it as it is.
-    Any template can also take `beside`, an image shown as a second panel on that `side`, and a `caption` above."""
-    return _jpeg(meme(template, layout, texts, pictures, beside, side, caption))
+    Any template can also take an `extra` image, shown next to it on the `position` side ("right", "left",
+    "above" or "below"), and a `caption` above everything."""
+    return _jpeg(meme(template, layout, texts, pictures, extra, position, caption))
 
 
-def meme(template, layout=None, texts=(), pictures=(), beside=None, side="right", caption=""):
+def meme(template, layout=None, texts=(), pictures=(), extra=None, position="right", caption=""):
     """Like render, but returns the image."""
     try:
         slots = template.slots(layout) if layout else []
@@ -178,11 +252,11 @@ def meme(template, layout=None, texts=(), pictures=(), beside=None, side="right"
     if texts and not layout:
         raise RenderError("say which layout the texts are for: " + " or ".join(template.layout))
     if pictures and not template.pictures:
-        raise RenderError(f"{template.slug} has no place inside it for a picture: put the picture beside it")
+        raise RenderError(f"{template.slug} has no place inside it for a picture: it can only go next to it")
     if len(pictures) > len(template.pictures):
         raise RenderError(f"{template.slug} takes {len(template.pictures)} pictures, got {len(pictures)}. In order: "
                           + "; ".join(p.role for p in template.pictures))
-    if not (any(t.strip() for t in texts) or any(pictures) or beside or caption.strip()):
+    if not (any(t.strip() for t in texts) or any(pictures) or extra or caption.strip()):
         raise RenderError("nothing to add: all the texts are empty and there is no picture or caption")
     image = _base(template)
     for place, picture in zip(template.pictures, pictures):
@@ -190,9 +264,9 @@ def meme(template, layout=None, texts=(), pictures=(), beside=None, side="right"
             sticker, face = _sticker(picture, place.kind)
             for box in place.boxes:
                 _paste(image, place.kind, box, sticker, face)
-    image = Image.alpha_composite(image, _overlay(image, slots, texts))
-    if beside:
-        image = _join(image, _panel(beside, image.width, image.height), side)
+    _write_all(image, slots, texts)
+    if extra:
+        image = _join(image, _panel(extra, *image.size), position)
     image = _captioned(image, caption)
     if max(image.size) > MAX_SIDE:
         k = MAX_SIDE / max(image.size)
@@ -257,7 +331,6 @@ def _paste(base, kind, box, sticker, face):
 
 def _panel(picture, width, height):
     """The picture filling a panel of that size: what does not fit is cut off, keeping the face if there is one."""
-    width, height = round(width), round(height)
     picture = picture.convert("RGBA")
     k = max(width / picture.width, height / picture.height)
     scaled = picture.resize((max(width, round(picture.width * k)), max(height, round(picture.height * k))),
@@ -272,11 +345,14 @@ def _panel(picture, width, height):
                                  scaled.crop((left, top, left + width, top + height)))
 
 
-def _join(image, panel, side):
-    canvas = Image.new("RGBA", (image.width + GAP + panel.width, image.height), "white")
-    first, second = (panel, image) if side == "left" else (image, panel)
-    canvas.alpha_composite(first, (0, 0))
-    canvas.alpha_composite(second, (first.width + GAP, 0))
+def _join(image, panel, position):
+    """The two images, of the same size, side by side or one above the other."""
+    w, h = image.size
+    across = position in ("left", "right")
+    canvas = Image.new("RGBA", (2 * w + GAP, h) if across else (w, 2 * h + GAP), "white")
+    first, second = (panel, image) if position in ("left", "above") else (image, panel)
+    canvas.paste(first, (0, 0))
+    canvas.paste(second, (w + GAP, 0) if across else (0, h + GAP))
     return canvas
 
 
@@ -285,18 +361,18 @@ def _captioned(image, text):
     text = text.strip()
     if not text:
         return image
-    bad = sorted({c for c in text if not c.isspace() and not _drawable(c, CAPTION_FONT)})
-    if bad:
-        raise RenderError(f"the caption has characters the font cannot draw: {' '.join(bad)}")
-    px = max(22, round(image.width * 0.042))
-    lines = _wrap(text, _font(px, CAPTION_FONT), image.width - 4 * GAP)
+    if bad := _undrawable(text, PLAIN):
+        raise RenderError(f"the caption has characters the font cannot draw: {bad}")
+    px = max(22, round(image.width * CAPTION_FONT))
+    font, step, margin = _font(px, PLAIN.font), _line_height(px, PLAIN), round(px / 2)
+    lines = _wrap(text, font, image.width - 2 * margin)
     if not lines or len(lines) > 8:
         raise RenderError(f"the caption is too long (about {CAPTION_CHARS} characters fit), "
                           "or has a word too long for the width")
-    header = len(lines) * _line_height(px) + 2 * GAP
+    header = len(lines) * step + margin
     canvas = Image.new("RGBA", (image.width, image.height + header), "white")
-    canvas.alpha_composite(image, (0, header))
+    canvas.paste(image, (0, header))
     draw = ImageDraw.Draw(canvas)
     for n, line in enumerate(lines):
-        draw.text((2 * GAP, GAP + n * _line_height(px)), line, font=_font(px, CAPTION_FONT), fill="black")
+        draw.text((margin, margin // 2 + n * step), line, font=font, fill="black")
     return canvas

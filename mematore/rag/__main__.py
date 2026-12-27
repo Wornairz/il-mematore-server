@@ -1,4 +1,4 @@
-"""Search from the terminal, without the agent: python -m mematore.rag "il meme del cane che dice wow" """
+"""Search from the terminal, without the agent: python -m mematore.rag "the dog that says wow" """
 import argparse
 
 from ..catalog import load_templates

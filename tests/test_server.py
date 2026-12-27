@@ -41,12 +41,12 @@ def test_get_template_gives_the_details_and_the_picture(call):
 
 
 def test_render(call):
-    r = call("render_meme", slug="cat", layout="ttbt", texts=["uno", "due"])
+    r = call("render_meme", slug="cat", layout="ttbt", texts=["one", "two"])
     assert not r.is_error and [c.type for c in r.content] == ["image"]
 
 
 def test_the_client_can_read_what_went_wrong(call):
-    r = call("render_meme", slug="cat", layout="ttbt", texts=["uno"])
+    r = call("render_meme", slug="cat", layout="ttbt", texts=["one"])
     assert r.is_error and "takes 2 texts, got 1" in r.content[0].text
     r = call("get_template", slug="nope")
     assert r.is_error and "no template 'nope'" in r.content[0].text
@@ -68,20 +68,20 @@ def test_search_can_keep_only_templates_that_take_a_picture(call):
     assert found["slug"] == "dog" and found["pictures"] == ["the dog", "the bone"]
 
 
-def test_the_users_pictures_go_in_the_meme_and_beside_it(call, tmp_path, monkeypatch):
+def test_the_users_pictures_go_in_the_meme_and_next_to_it(call, tmp_path, monkeypatch):
     monkeypatch.setattr(cutout, "cut_head", lambda im: (im, None))
     photo = tmp_path / "friend.png"
     Image.new("RGB", (200, 200), "red").save(photo)
     monkeypatch.setenv("MEME_PHOTOS_DIR", str(tmp_path))
     r = call("render_meme", slug="dog", layout="boxes", texts=["", ""], images=["friend.png"])
     assert not r.is_error and [c.type for c in r.content] == ["image"]
-    r = call("render_meme", slug="cat", beside=str(photo), caption="sopra")
+    r = call("render_meme", slug="cat", extra_picture=str(photo), position="below", caption="above")
     assert not r.is_error and [c.type for c in r.content] == ["image"]
 
 
 def test_over_http_the_caller_cannot_name_files_of_the_server(call, tmp_path, monkeypatch):
     monkeypatch.setattr(server, "_local_files", False)
-    r = call("render_meme", slug="cat", beside="/etc/passwd")
+    r = call("render_meme", slug="cat", extra_picture="/etc/passwd")
     assert r.is_error and "not as file paths" in r.content[0].text
 
 
@@ -104,7 +104,7 @@ def test_attached_files_are_downloaded_and_never_read_from_disk(call, monkeypatc
     attached = [{"download_url": "https://files.example/a", "file_id": "file_1"}]
     r = call("render_meme", slug="dog", layout="boxes", texts=["", ""], attachments=attached)
     assert not r.is_error and seen == [("https://files.example/a", False)]
-    r = call("render_meme", slug="cat", beside="attachment:2", attachments=attached)
+    r = call("render_meme", slug="cat", extra_picture="attachment:2", attachments=attached)
     assert r.is_error and "1 files were attached" in r.content[0].text
 
 
@@ -121,7 +121,7 @@ def test_a_photo_uploaded_through_a_one_time_link_can_be_used(call, monkeypatch)
         assert http.put(path, content=photo.getvalue()).status_code == 200
         assert http.put(path, content=b"again").status_code == 404
         assert http.put("/upload/made-up", content=b"x").status_code == 404
-    r = call("render_meme", slug="cat", beside=link["picture"])
+    r = call("render_meme", slug="cat", extra_picture=link["picture"])
     assert not r.is_error
-    r = call("render_meme", slug="cat", beside="upload:made-up")
+    r = call("render_meme", slug="cat", extra_picture="upload:made-up")
     assert r.is_error and "ask for a new link" in r.content[0].text

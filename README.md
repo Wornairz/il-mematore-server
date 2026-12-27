@@ -1,122 +1,130 @@
 # Il Mematore
 
-Server MCP per cercare meme in linguaggio naturale e crearli, anche con le proprie immagini. Le interfacce (Claude, ChatGPT, un bot) stanno fuori e si collegano al server: capire la richiesta e scegliere tra i candidati spetta a loro. Qui non c'è nessun LLM e non serve nessuna chiave API.
+An MCP server to find memes in natural language and make them, with your own pictures too. The interfaces (Claude, ChatGPT, a bot) live elsewhere and connect to the server: understanding the request and choosing among the candidates is up to them. There is no LLM in here and no API key is needed.
 
-| Parte | Cosa fa |
+| Part | What it does |
 |---|---|
-| `mematore/catalog.py` | legge i template dalla repo [meme-dataset](https://github.com/Wornairz/meme-dataset) |
-| `mematore/rag/` | la ricerca: embedding multilingue e indice in memoria |
-| `mematore/render/` | scrive i testi, ritaglia e inserisce le foto |
-| `mematore/pictures.py` | legge le immagini dell'utente: file, indirizzo web o data URI |
-| `mematore/server.py` | il server MCP, uno strato sottile sopra le altre parti |
+| `mematore/catalog.py` | reads the templates from the [meme-dataset](https://github.com/Wornairz/meme-dataset) repository |
+| `mematore/rag/` | the search: multilingual embeddings and an in-memory index |
+| `mematore/render/` | writes the texts, cuts out the photos and puts them in |
+| `mematore/pictures.py` | reads the user's pictures: file, web address or data URI |
+| `mematore/server.py` | the MCP server, a thin layer over the other parts |
 
-`rag` e `render` non si conoscono tra loro e non sanno nulla di MCP: lo controlla `tests/test_separation.py`.
+`rag` and `render` do not know each other and know nothing about MCP: `tests/test_separation.py` checks it.
 
-## Installazione
+## Installation
 
-Servono git, Python (3.10 o più recente: provato con la 3.13) e circa 3 GB liberi. Le due repo vanno clonate una accanto all'altra.
+You need git, Python (3.10 or later: tried with 3.13) and about 3 GB of free space. Clone the two repositories next to each other.
 
 ```bash
 git clone https://github.com/Wornairz/meme-dataset.git
 git clone https://github.com/Wornairz/Il-Mematore.git
 cd Il-Mematore
 python3 -m venv .venv
-source .venv/bin/activate            # su Windows: .venv\Scripts\activate
+source .venv/bin/activate            # on Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m mematore.rag "il tizio che suda davanti a due pulsanti"
+python -m mematore.rag "the guy sweating in front of two buttons"
 ```
 
-L'ultimo comando prova la ricerca: il primo risultato deve essere `two-buttons`. Va eseguito prima di passare a Claude Desktop, perché la prima volta scarica il modello (2,2 GB) e costruisce l'indice, e ci mette qualche minuto.
+The last command tries the search: the first result must be `two-buttons`. Run it before moving on to Claude Desktop, because the first time it downloads the model (2.2 GB) and builds the index, which takes a few minutes.
 
-### Collegarlo a Claude Desktop
+### Connecting it to Claude Desktop
 
-In Claude Desktop apri Impostazioni > Sviluppatore > Modifica configurazione, che porta al file `claude_desktop_config.json`. Aggiungi `il-mematore` dentro `mcpServers`, lasciando gli altri server che ci sono già. Al posto di `/percorso` metti la cartella che contiene le due repo:
+In Claude Desktop open Settings > Developer > Edit Config, which leads to the file `claude_desktop_config.json`. Add `il-mematore` inside `mcpServers`, leaving the servers that are already there. Replace `/path` with the folder that holds the two repositories:
 
 ```json
 {
   "mcpServers": {
     "il-mematore": {
-      "command": "/percorso/Il-Mematore/.venv/bin/python",
+      "command": "/path/Il-Mematore/.venv/bin/python",
       "args": ["-m", "mematore.server"],
-      "env": { "PYTHONPATH": "/percorso/Il-Mematore" }
+      "env": { "PYTHONPATH": "/path/Il-Mematore" }
     }
   }
 }
 ```
 
-Su Windows il comando è `C:\\percorso\\Il-Mematore\\.venv\\Scripts\\python.exe`, con le barre doppie anche in `PYTHONPATH`.
+On Windows the command is `C:\\path\\Il-Mematore\\.venv\\Scripts\\python.exe`, with double backslashes in `PYTHONPATH` too.
 
-Chiudi del tutto Claude Desktop, riaprilo e chiedi per esempio "cercami il meme del tizio che suda davanti a due pulsanti".
+Quit Claude Desktop completely, open it again and ask, for example, "find me the meme of the guy sweating in front of two buttons".
 
-### Aggiornarlo
+### Updating it
 
-`git pull` in tutte e due le cartelle, `pip install -r requirements.txt` se sono cambiate le dipendenze, poi riavvia Claude Desktop.
+`git pull` in both folders, `pip install -r requirements.txt` if the dependencies changed, then restart Claude Desktop.
 
-### Altri client
+### Other clients
 
 ```bash
-python -m mematore.server          # su stdio: lo avvia il client
-python -m mematore.server --http   # su http://127.0.0.1:8000/mcp
+python -m mematore.server          # on stdio: the client starts it
+python -m mematore.server --http   # on http://127.0.0.1:8000/mcp
 ```
 
-Se `meme-dataset` sta altrove, indicala con la variabile `MEME_DATASET_DIR`.
+If `meme-dataset` is somewhere else, set `MEME_DATASET_DIR`.
 
-Il server HTTP non ha autenticazione né limiti di frequenza: chi conosce l'indirizzo può usarlo. Per esporlo online servono almeno i limiti.
+The HTTP server has no authentication and no rate limits: whoever knows the address can use it. To put it online it needs at least the limits.
 
-## Le tue immagini
+## Texts and fonts
 
-Decide il modello dalla richiesta dove va la foto:
+- **On the picture**: Impact, white, in capitals, with a black outline and a soft shadow. Top and bottom texts (`ttbt`) are as big as they can be without covering too much, get smaller rather than cover a face, and have similar sizes.
+- **On blank space**, such as Drake's empty panels or a sign, and in the caption above the meme: Arial, black, as typed.
 
-- **Dentro il meme**, per i template che lo prevedono (campo `pictures` del dataset): al posto del volto di un personaggio, o in un punto libero come quello che l'omino di "C'mon do something" tocca col bastone. Lo sfondo viene tolto da solo; per i volti resta solo la testa. È un ritaglio incollato, non un face swap realistico.
-- **Accanto al meme**, su qualsiasi template, come chi parla a Sasuke o reagisce a quello che si vede (`beside`), con una didascalia sopra se serve (`caption`).
+Impact and Arial cannot be redistributed, so they are used if the computer has them, as macOS and Windows do. Otherwise two free lookalikes in `mematore/render/fonts/` take their place: Anton and Liberation Sans. On Linux, install the Microsoft core fonts to get the real ones.
 
-Una foto si può indicare con il percorso del file, con il suo nome se sta in Download, Scrivania o Immagini (oppure nella cartella `MEME_PHOTOS_DIR`), o con un link. Per esempio: "metti la faccia di marco.jpg su Drake, no alla palestra, sì al divano".
+## Your own pictures
 
-### Foto allegate in chat
+The model decides from the request where a photo goes:
 
-Il modello vede la foto allegata ma non può copiarne il contenuto nella chiamata a uno strumento: deve farlo l'app. Servono il server online in HTTPS e, a seconda del client:
+- **In the meme**, for the templates that allow it (`pictures` in the dataset): in place of a character's face, or in an empty spot such as the one the stick figure of "C'mon do something" pokes. The background is removed automatically; for faces only the head is kept. It is a cut and paste, not a realistic face swap.
+- **Next to the meme**, on any template, as the one who talks to Sasuke or reacts to what the template shows (`extra_picture`): on the right, on the left, above or below, as the scene needs (`position`).
 
-- **ChatGPT**: passa gli allegati da sé nell'argomento `attachments` (`openai/fileParams`).
-- **Claude**: con `MEMATORE_PUBLIC_URL` impostato c'è lo strumento `new_upload_link`, e Claude carica la foto dalla sandbox di esecuzione codice. In Claude va attivata l'esecuzione codice con accesso di rete al dominio del server.
+A photo can be given as a file path, as a file name if it is in Downloads, Desktop or Pictures (or in the `MEME_PHOTOS_DIR` folder), or as a link. For example: "put the face in marco.jpg on Drake, no to the gym, yes to the couch".
+
+### Photos attached to the chat
+
+The model sees the attached photo but cannot copy its content into a tool call: the app has to. It takes the server online over HTTPS and, depending on the client:
+
+- **ChatGPT**: passes the attachments by itself in the `attachments` argument (`openai/fileParams`).
+- **Claude**: when `MEMATORE_PUBLIC_URL` is set there is the `new_upload_link` tool, and Claude uploads the photo from its code execution sandbox. Code execution must be on in Claude, with network access to the server's domain.
 
 ```bash
 MEMATORE_PUBLIC_URL=https://meme.example.com python -m mematore.server --http
 ```
 
-Le foto caricate restano in memoria per 30 minuti e non vengono scritte su disco. Con Claude Desktop e il server locale (stdio) gli allegati non arrivano: usa il nome del file.
+Uploaded photos stay in memory for 30 minutes and are never written to disk. With Claude Desktop and the local server (stdio) attachments do not arrive: use the file name.
 
-Funzionano meglio foto con un solo volto, non di profilo. Se ce ne sono più di uno viene preso il più grande.
+Photos with a single face, not in profile, work best. If there are several, the biggest is used.
 
-Ritaglio e volto usano due modelli locali (ISNet, 170 MB, e YuNet), scaricati in `.cache/` al primo avvio: le foto non escono dal computer.
+Cut-outs and faces use two local models (ISNet, 170 MB, and YuNet), downloaded to `.cache/` at the first start: the photos never leave the computer.
 
-## Strumenti
+## Tools
 
-- `search_memes(query, n, with_pictures)`: i template più vicini per significato, con descrizione, uso, testi richiesti, posti per le immagini e indirizzo dell'immagine.
-- `get_template(slug)`: i dettagli di un template e la sua immagine.
-- `render_meme(slug, layout, texts, images, beside, side, caption)`: scrive i testi, inserisce o affianca le immagini, aggiunge la didascalia e restituisce il meme. Se un testo non ci sta, l'errore dice quanto può essere lungo. Dei template GIF usa solo il primo fotogramma. Nelle app che supportano le [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), come Claude Desktop, il meme compare direttamente in chat con il pulsante per scaricarlo (`mematore/viewer.html`).
-Con `--http` le immagini si passano solo come link, data URI o caricamento, non come percorsi.
+- `search_memes(query, n, with_pictures)`: the closest templates by meaning, with description, usage, texts they take, places for pictures and image address.
+- `get_template(slug)`: the details of a template and its image.
+- `render_meme(slug, layout, texts, images, extra_picture, position, caption)`: makes the meme and returns it. If a text does not fit, the error says how long it can be. Only the first frame of GIF templates is used. In apps that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), such as Claude Desktop, the meme shows up right in the chat with a button to download it (`mematore/viewer.html`).
 
-## Frasi in italiano
+With `--http`, pictures can only be links, data URIs or uploads, not paths.
 
-Il dataset è in inglese, le richieste no. `mematore/rag/phrases_it.txt` aggiunge a ogni meme qualche frase in italiano: chi o cosa si vede e quando si usa. Un meme aggiunto al dataset si trova anche senza, ma conviene scriverne la riga; `eval.rag.run` elenca quelli che mancano.
+## Italian phrases
 
-## Pagina di prova
+The dataset is in English, many requests are not. `mematore/rag/phrases_it.txt` adds a few Italian phrases to each meme: who or what it shows and when it is used. A meme added to the dataset is found without them too, but it is worth writing its line; `eval.rag.run` lists the missing ones.
+
+## Playground
 
 ```bash
 pip install -r requirements-playground.txt
 streamlit run playground.py
 ```
 
-Si apre su http://127.0.0.1:8501, raggiungibile solo dal tuo computer.
+It opens at http://127.0.0.1:8501, reachable only from your computer.
 
-- **Chiedi**: alleghi le foto e scrivi cosa vuoi, come in chat. A capire la richiesta è Claude Code (`claude -p`) con l'account con cui ha fatto l'accesso, senza chiavi API; usa questo server MCP e nient'altro. Il modello è `sonnet`, si cambia con `MEMATORE_MODEL`.
-- **A mano**: scegli tu template, foto, didascalia e testi, per controllare ritagli e posizioni senza modello.
+- **Ask**: attach the photos and write what you want, as in a chat. The request is understood by Claude Code (`claude -p`) with the account it is signed in to, without API keys; it uses this MCP server and nothing else, and it sees the photos you attach. The model is `sonnet`: change it with `MEMATORE_MODEL`.
+- **By hand**: you choose template, photos inside it, caption and texts, to check cut-outs, fonts and positions without a model.
 
-## Test
+## Tests
 
 ```bash
-pytest                         # veloci, senza modello
-python -m eval.rag.run -v      # quanto spesso la ricerca trova il meme giusto
+pytest                         # fast, no model
+python -m eval.rag.run -v      # how often the search finds the right meme
 ```
 
-L'indice si ricostruisce da solo quando cambiano i testi. Indice e modello stanno in `.cache/`.
+The index is rebuilt automatically when the texts change. Index and models are in `.cache/`.

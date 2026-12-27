@@ -48,3 +48,9 @@ def dataset(tmp_path):
 @pytest.fixture
 def templates(dataset):
     return load_templates(dataset)
+
+
+@pytest.fixture(autouse=True)
+def no_face_detector(monkeypatch):
+    """The tests never download a model. Those about faces say where they are."""
+    monkeypatch.setattr("mematore.render.cutout.find_faces", lambda im: [])

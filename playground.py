@@ -21,12 +21,12 @@ def templates():
     return {t.slug: t for t in load_templates()}
 
 
-@st.cache_resource(show_spinner="Carico il modello di ricerca…")
+@st.cache_resource(show_spinner="Loading the search model…")
 def index():
     return Index(list(templates().values()), os.environ.get("MEMATORE_EMBEDDINGS", DEFAULT_MODEL))
 
 
-@st.cache_data(show_spinner="Ritaglio la foto…", max_entries=20)
+@st.cache_data(show_spinner="Cutting out the photo…", max_entries=20)
 def sticker(data, kind):
     """The picture as it will be pasted, to judge the cut on its own."""
     picture = read_picture(data)
@@ -34,40 +34,40 @@ def sticker(data, kind):
 
 
 def choose_template():
-    query = st.text_input("Cerca un meme", placeholder="es. il tizio che si gira a guardare un'altra")
-    only = st.checkbox("Solo i meme con un posto per una foto al loro interno")
+    query = st.text_input("Search a meme", placeholder="e.g. the guy looking back at another girl")
+    only = st.checkbox("Only memes that take a photo inside")
     if query.strip():
         found = [t for t, _ in index().search(query, len(templates()))]
     else:
         found = sorted(templates().values(), key=lambda t: t.name.lower())
     found = [t for t in found if t.pictures or not only][:30 if query.strip() else None]
     if not found:
-        st.info("Nessun meme.")
+        st.info("No memes.")
         st.stop()
     return st.selectbox("Meme", found, format_func=lambda t: t.name)
 
 
 def show(result, name):
     st.image(result)
-    st.download_button("Scarica", result, f"{name}.jpg", "image/jpeg")
+    st.download_button("Download", result, f"{name}.jpg", "image/jpeg")
 
 
 def ask_tab():
     """What a chat would do: the model reads the request and decides template, places and texts."""
     if not playground_ask.available():
-        st.info("Per questa scheda serve il comando `claude` (Claude Code) installato e con l'accesso fatto.")
+        st.info("This tab needs the `claude` command (Claude Code), installed and signed in.")
         return
     left, right = st.columns(2)
     with left, st.form("ask"):
-        files = st.file_uploader("Foto da usare (facoltative)", UPLOAD_TYPES, accept_multiple_files=True)
-        request = st.text_area("Cosa vuoi?", placeholder="es. fai il meme di Sasuke con lui che gli dice "
-                                                          "che gli manca il condimento")
-        sent = st.form_submit_button("Fai il meme")
+        files = st.file_uploader("Photos to use (optional)", UPLOAD_TYPES, accept_multiple_files=True)
+        request = st.text_area("What do you want?", placeholder="e.g. the Sasuke meme, with him saying that he lacks "
+                                                                    "seasoning")
+        sent = st.form_submit_button("Make the meme")
     with right:
         if sent and request.strip():
             try:
                 photos = [read_picture(f.getvalue(), f.name) for f in files]
-                with st.spinner("Il modello ci sta lavorando…"):
+                with st.spinner("The model is working on it…"):
                     st.session_state.asked = playground_ask.ask(request, photos)
             except (RenderError, playground_ask.AskError) as e:
                 st.session_state.pop("asked", None)
@@ -77,42 +77,38 @@ def ask_tab():
             if result:
                 show(result, "meme")
             st.write(answer)
-            with st.expander("Cosa ha chiamato il modello"):
+            with st.expander("What the model called"):
                 for name, arguments in calls:
                     st.write(f"`{name}`")
                     st.json(arguments)
 
 
 def manual_tab():
+    """Template, photos inside it and texts, with no model: to check cut-outs, fonts and positions."""
     left, right = st.columns(2)
     with left:
         t = choose_template()
         photos = []
         for i, place in enumerate(t.pictures):
-            what = "volto" if place.kind == "face" else "oggetto"
-            file = st.file_uploader(f"Foto per: {place.role} ({what})", UPLOAD_TYPES, key=f"{t.slug}-photo-{i}")
+            file = st.file_uploader(f"Photo for: {place.role} ({place.kind})", UPLOAD_TYPES, key=f"{t.slug}-photo-{i}")
             data = file.getvalue() if file else None
             photos.append(data)
             if data:
                 try:
-                    st.image(sticker(data, place.kind), caption="Il ritaglio", width=150)
+                    st.image(sticker(data, place.kind), caption="The cut-out", width=150)
                 except RenderError as e:
                     st.error(str(e))
                     photos[-1] = None
-        beside = st.file_uploader("Foto accanto al meme (facoltativa)", UPLOAD_TYPES, key=f"{t.slug}-beside")
-        side = st.radio("Da che lato", ["right", "left"], horizontal=True,
-                        format_func={"right": "a destra", "left": "a sinistra"}.get) if beside else "right"
-        caption = st.text_input("Didascalia sopra (facoltativa)", key=f"{t.slug}-caption")
-        layout = st.radio("Testi", list(t.layout), horizontal=True, key=f"{t.slug}-layout") if len(t.layout) > 1 \
+        caption = st.text_input("Caption above (optional)", key=f"{t.slug}-caption")
+        layout = st.radio("Texts", list(t.layout), horizontal=True, key=f"{t.slug}-layout") if len(t.layout) > 1 \
             else next(iter(t.layout))
         texts = [st.text_area(slot.role, key=f"{t.slug}-{layout}-{i}", height=68)
                  for i, slot in enumerate(t.slots(layout))]
     with right:
         try:
             pictures = [read_picture(d) if d else None for d in photos]
-            extra = read_picture(beside.getvalue(), beside.name) if beside else None
-            if any(pictures) or extra or caption.strip() or any(x.strip() for x in texts):
-                result = render(t, layout, texts, pictures, extra, side, caption)
+            if any(pictures) or caption.strip() or any(x.strip() for x in texts):
+                result = render(t, layout, texts, pictures, caption=caption)
             else:
                 result = blank(t)
             show(result, t.slug)
@@ -120,9 +116,9 @@ def manual_tab():
             st.error(str(e))
 
 
-st.set_page_config(page_title="Il Mematore, prove", layout="wide")
-st.title("Il Mematore, banco di prova")
-chat, manual = st.tabs(["Chiedi", "A mano"])
+st.set_page_config(page_title="Il Mematore playground", layout="wide")
+st.title("Il Mematore playground")
+chat, manual = st.tabs(["Ask", "By hand"])
 with chat:
     ask_tab()
 with manual:
