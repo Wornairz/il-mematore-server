@@ -57,9 +57,9 @@ A line said about the whole scene usually goes in caption, above the image, and 
 A picture is a file path or file name on the user's computer, a web address or a data URI.
 
 Photos attached to the chat:
-- If you can fill the "attachments" argument with them (ChatGPT does), do that.
+- If you can fill the "attachments" argument with them, do that.
 - Otherwise, if you have the new_upload_link tool and can run code: get a link, upload the attached file to it from
-  your code sandbox (attachments are usually in /mnt/user-data/uploads), and pass the returned "upload:..." id as
+  your code sandbox (attachments may be in /mnt/user-data/uploads), and pass the returned "upload:..." id as
   the picture. If the sandbox cannot reach the address, tell the user to turn on network access for code execution
   and allow that domain.
 - Otherwise say you cannot pass the attachment, and ask for a link or the name of a file on their computer.
@@ -105,7 +105,7 @@ def _summary(t):
 
 
 class Attachment(BaseModel):
-    """A file the user attached to the chat, in the shape ChatGPT passes it (openai/fileParams)."""
+    """A file the user attached to the chat, in the shape of openai/fileParams."""
     model_config = ConfigDict(extra="forbid")
     download_url: str
     file_id: str
@@ -115,7 +115,7 @@ class Attachment(BaseModel):
 
 ATTACHMENTS = Field(description="Photos the user attached in chat, filled by the client. Refer to them as "
                                 '"attachment:1", "attachment:2". Leave empty if your client does not fill it')
-# Tells ChatGPT which argument takes the files of the chat.
+# Tells the apps that support it which argument takes the files of the chat.
 FILE_PARAMS = {"openai/fileParams": ["attachments"]}
 
 

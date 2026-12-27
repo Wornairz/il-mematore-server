@@ -1,7 +1,7 @@
 """Pictures sent to the server ahead of the tool call, through a one-time link.
 
 Kept in memory for a short while, never written to disk. It is the way in for clients that have the user's file but
-cannot pass it to a tool, like Claude: they upload it from their code sandbox and then pass the id to the tool.
+cannot pass it to a tool: they upload it from their code sandbox and then pass the id to the tool.
 """
 import secrets
 import threading
