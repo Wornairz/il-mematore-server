@@ -1,6 +1,6 @@
 # Il Mematore
 
-An MCP server to find memes in natural language and make them, with your own pictures too. The interfaces (Claude, ChatGPT, a bot) live elsewhere and connect to the server: understanding the request and choosing among the candidates is up to them. There is no LLM in here and no API key is needed.
+An MCP server to find memes in natural language and make them, with your own pictures too. It works with any MCP client and any model: the interfaces (a chat app, a bot) live elsewhere and connect to the server, and understanding the request and choosing among the candidates is up to them. There is no LLM in the server and it needs no API key.
 
 | Part | What it does |
 |---|---|
@@ -26,11 +26,11 @@ pip install -r requirements.txt
 python -m mematore.rag "the guy sweating in front of two buttons"
 ```
 
-The last command tries the search: the first result must be `two-buttons`. Run it before moving on to Claude Desktop, because the first time it downloads the model (2.2 GB) and builds the index, which takes a few minutes.
+The last command tries the search: the first result must be `two-buttons`. Run it before connecting an app, because the first time it downloads the model (2.2 GB) and builds the index, which takes a few minutes.
 
-### Connecting it to Claude Desktop
+### Connecting it to an app
 
-In Claude Desktop open Settings > Developer > Edit Config, which leads to the file `claude_desktop_config.json`. Add `il-mematore` inside `mcpServers`, leaving the servers that are already there. Replace `/path` with the folder that holds the two repositories:
+Any app that can start a local MCP server will do. Most take this configuration, where `/path` is the folder that holds the two repositories:
 
 ```json
 {
@@ -46,13 +46,13 @@ In Claude Desktop open Settings > Developer > Edit Config, which leads to the fi
 
 On Windows the command is `C:\\path\\Il-Mematore\\.venv\\Scripts\\python.exe`, with double backslashes in `PYTHONPATH` too.
 
-Quit Claude Desktop completely, open it again and ask, for example, "find me the meme of the guy sweating in front of two buttons".
+Where it goes depends on the app: look for "MCP servers" in its settings or documentation. In Claude Desktop, for example, it is Settings > Developer > Edit Config. If there are other servers, add `il-mematore` next to them. Then quit the app completely, open it again and ask, for example, "find me the meme of the guy sweating in front of two buttons".
 
 ### Updating it
 
-`git pull` in both folders, `pip install -r requirements.txt` if the dependencies changed, then restart Claude Desktop.
+`git pull` in both folders, `pip install -r requirements.txt` if the dependencies changed, then restart the app.
 
-### Other clients
+### Starting it by hand
 
 ```bash
 python -m mematore.server          # on stdio: the client starts it
@@ -81,16 +81,16 @@ A photo can be given as a file path, as a file name if it is in Downloads, Deskt
 
 ### Photos attached to the chat
 
-The model sees the attached photo but cannot copy its content into a tool call: the app has to. It takes the server online over HTTPS and, depending on the client:
+The model sees the attached photo but cannot copy its content into a tool call: the app has to. It takes the server online over HTTPS, and one of these:
 
-- **ChatGPT**: passes the attachments by itself in the `attachments` argument (`openai/fileParams`).
-- **Claude**: when `MEMATORE_PUBLIC_URL` is set there is the `new_upload_link` tool, and Claude uploads the photo from its code execution sandbox. Code execution must be on in Claude, with network access to the server's domain.
+- **The app passes the files by itself**, in the `attachments` argument (`openai/fileParams`, as ChatGPT does).
+- **The model has a code sandbox with network access** to the server's domain, as Claude can: when `MEMATORE_PUBLIC_URL` is set there is the `new_upload_link` tool, and the model uploads the photo from there.
 
 ```bash
 MEMATORE_PUBLIC_URL=https://meme.example.com python -m mematore.server --http
 ```
 
-Uploaded photos stay in memory for 30 minutes and are never written to disk. With Claude Desktop and the local server (stdio) attachments do not arrive: use the file name.
+Uploaded photos stay in memory for 30 minutes and are never written to disk. With the local server (stdio) attachments do not arrive: use the file name.
 
 Photos with a single face, not in profile, work best. If there are several, the biggest is used.
 
@@ -100,7 +100,7 @@ Cut-outs and faces use two local models (ISNet, 170 MB, and YuNet), downloaded t
 
 - `search_memes(query, n, with_pictures)`: the closest templates by meaning, with description, usage, texts they take, places for pictures and image address.
 - `get_template(slug)`: the details of a template and its image.
-- `render_meme(slug, layout, texts, images, extra_picture, position, caption)`: makes the meme and returns it. If a text does not fit, the error says how long it can be. Only the first frame of GIF templates is used. In apps that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), such as Claude Desktop, the meme shows up right in the chat with a button to download it (`mematore/viewer.html`).
+- `render_meme(slug, layout, texts, images, extra_picture, position, caption)`: makes the meme and returns it. If a text does not fit, the error says how long it can be. Only the first frame of GIF templates is used. In apps that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) the meme shows up right in the chat with a button to download it (`mematore/viewer.html`).
 
 With `--http`, pictures can only be links, data URIs or uploads, not paths.
 
@@ -110,6 +110,8 @@ The dataset is in English, many requests are not. `mematore/rag/phrases_it.txt` 
 
 ## Playground
 
+After the [installation](#installation), search test included:
+
 ```bash
 pip install -r requirements-playground.txt
 streamlit run playground.py
@@ -117,8 +119,20 @@ streamlit run playground.py
 
 It opens at http://127.0.0.1:8501, reachable only from your computer.
 
-- **Ask**: attach the photos and write what you want, as in a chat. The request is understood by Claude Code (`claude -p`) with the account it is signed in to, without API keys; it uses this MCP server and nothing else, and it sees the photos you attach. The model is `sonnet`: change it with `MEMATORE_MODEL`.
+- **Ask**: attach the photos and write what you want, as in a chat. A model understands the request, using this MCP server and nothing else, and it sees the photos you attach. You choose how to reach it:
+  - **Any provider**: write the model as `provider:model`, with the names of [Pydantic AI](https://ai.pydantic.dev/models/overview/), and your API key, which the page forgets when you close it. The model must see pictures and call tools. For a compatible service, or a model on your computer, add its base URL.
+  - **Claude Code**, if it is installed, with the account it is signed in to and no key.
 - **By hand**: you choose template, photos inside it, caption and texts, to check cut-outs, fonts and positions without a model.
+
+To avoid filling in the "Ask" tab every time, set these before starting the page:
+
+| Variable | What it is |
+|---|---|
+| `MEMATORE_MODEL` | the model, for example `openai:gpt-6-luna`, `anthropic:claude-haiku-5-5`, `google:…`, `ollama:…` |
+| `MEMATORE_API_KEY` | the key of that provider |
+| `MEMATORE_BASE_URL` | only for compatible services or local models, for example `http://localhost:11434/v1` for Ollama |
+
+The page installs the packages for OpenAI, Google and Anthropic, which cover the services compatible with them. For another provider, install its own, for example `pip install "pydantic-ai-slim[mistral]"`.
 
 ## Tests
 

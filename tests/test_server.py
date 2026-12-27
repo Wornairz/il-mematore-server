@@ -85,7 +85,7 @@ def test_over_http_the_caller_cannot_name_files_of_the_server(call, tmp_path, mo
     assert r.is_error and "not as file paths" in r.content[0].text
 
 
-def test_chatgpt_is_told_which_argument_takes_the_files_of_the_chat():
+def test_the_app_is_told_which_argument_takes_the_files_of_the_chat():
     async def go():
         async with Client(server.mcp) as c:
             return {t.name: t for t in (await c.list_tools()).tools}
