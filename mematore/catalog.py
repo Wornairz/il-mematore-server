@@ -1,7 +1,7 @@
 """Load the meme templates from a local checkout of the meme-dataset repo."""
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 DEFAULT_DIR = Path(__file__).resolve().parent.parent.parent / "meme-dataset"
@@ -21,6 +21,24 @@ class Slot:
     valign: str = "middle"
 
 
+@dataclass(frozen=True)
+class Box:
+    x: float
+    y: float
+    w: float
+    h: float
+    angle: float = 0   # degrees, counterclockwise: how tilted the head is
+
+
+@dataclass(frozen=True)
+class Picture:
+    """A picture of the user that can go in the template: over a character's face, or as an object in an empty
+    spot. A character shown in several panels has one box for each."""
+    role: str
+    kind: str   # "face" or "object"
+    boxes: tuple
+
+
 @dataclass
 class Template:
     slug: str
@@ -30,6 +48,7 @@ class Template:
     usage: str
     image: Path
     layout: dict
+    pictures: list = field(default_factory=list)
 
     def text(self) -> str:
         """The text that gets embedded: everything that says what the meme is and when to use it."""
@@ -69,6 +88,7 @@ def load_templates(root=None):
             usage=d["usage"],
             image=root / d["image"]["file"],
             layout=d["layout"],
+            pictures=[Picture(p["role"], p["kind"], tuple(Box(**b) for b in p["boxes"])) for p in d.get("pictures", [])],
         ))
     if not out:
         raise FileNotFoundError(f"No templates in {root}: clone meme-dataset there or set MEME_DATASET_DIR")

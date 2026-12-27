@@ -3,10 +3,12 @@ import json
 
 import pytest
 from mcp import Client
+from PIL import Image
 
 from conftest import WordEmbedder
 from mematore import server
 from mematore.rag import Index
+from mematore.render import cutout
 
 
 @pytest.fixture
@@ -58,3 +60,28 @@ def test_the_finished_meme_comes_with_a_view_that_shows_it_in_the_chat():
     page = asyncio.run(go())
     assert page.mime_type == "text/html;profile=mcp-app"
     assert "ui/notifications/tool-result" in page.text
+
+
+def test_search_can_keep_only_templates_that_take_a_picture(call):
+    [found] = call("search_memes", query="when you cry", with_pictures=True).structured_content["result"]
+    assert found["slug"] == "dog" and found["pictures"] == ["the dog", "the bone"]
+
+
+def test_the_users_pictures_go_in_the_meme_and_beside_it(call, tmp_path, monkeypatch):
+    monkeypatch.setattr(cutout, "cut_head", lambda im: (im, None))
+    photo = tmp_path / "friend.png"
+    Image.new("RGB", (200, 200), "red").save(photo)
+    monkeypatch.setenv("MEME_PHOTOS_DIR", str(tmp_path))
+    r = call("render_meme", slug="dog", layout="boxes", texts=["", ""], images=["friend.png"])
+    assert not r.is_error and [c.type for c in r.content] == ["image"]
+    r = call("make_collage", panels=[{"slug": "cat", "layout": "ttbt", "texts": ["uno", ""]}, {"image": str(photo)}],
+             caption="sopra")
+    assert not r.is_error and [c.type for c in r.content] == ["image"]
+    r = call("make_collage", panels=[{}])
+    assert r.is_error and "either image or slug" in r.content[0].text
+
+
+def test_over_http_the_caller_cannot_name_files_of_the_server(call, tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "_local_files", False)
+    r = call("make_collage", panels=[{"image": "/etc/passwd"}])
+    assert r.is_error and "not as file paths" in r.content[0].text
