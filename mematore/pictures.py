@@ -8,12 +8,14 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
 import httpx
+from pi_heif import register_heif_opener
 from PIL import Image, ImageOps
 
 from . import uploads
 from .render import MAX_SIDE, RenderError
 
 MAX_BYTES = 20 * 1024 * 1024
+register_heif_opener()   # HEIC, the format of iPhone photos
 
 
 def photo_dirs():
@@ -37,12 +39,17 @@ def load_picture(source, local_files=True):
         data = _read(source)
     else:
         raise RenderError("this server takes pictures only as web addresses or data URIs, not as file paths")
+    return read_picture(data, source[:80])
+
+
+def read_picture(data, name="the file"):
+    """Like load_picture, for a picture already in memory."""
     try:
         with Image.open(io.BytesIO(data)) as im:
             im.thumbnail((MAX_SIDE, MAX_SIDE))   # before anything else: big photos take a lot of memory
             return ImageOps.exif_transpose(im).convert("RGBA")
     except (OSError, ValueError, Image.DecompressionBombError) as e:
-        raise RenderError(f"'{source[:80]}' is not a picture I can read: use JPG, PNG, WebP or GIF") from e
+        raise RenderError(f"'{name}' is not a picture I can read: use JPG, PNG, WebP, HEIC or GIF") from e
 
 
 def _from_data_uri(uri):

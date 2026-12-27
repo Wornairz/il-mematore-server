@@ -1,0 +1,3 @@
+-r requirements.txt
+# local test page (playground.py)
+streamlit>=1.40
