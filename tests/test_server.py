@@ -75,16 +75,13 @@ def test_the_users_pictures_go_in_the_meme_and_beside_it(call, tmp_path, monkeyp
     monkeypatch.setenv("MEME_PHOTOS_DIR", str(tmp_path))
     r = call("render_meme", slug="dog", layout="boxes", texts=["", ""], images=["friend.png"])
     assert not r.is_error and [c.type for c in r.content] == ["image"]
-    r = call("make_collage", panels=[{"slug": "cat", "layout": "ttbt", "texts": ["uno", ""]}, {"image": str(photo)}],
-             caption="sopra")
+    r = call("render_meme", slug="cat", beside=str(photo), caption="sopra")
     assert not r.is_error and [c.type for c in r.content] == ["image"]
-    r = call("make_collage", panels=[{}])
-    assert r.is_error and "either image or slug" in r.content[0].text
 
 
 def test_over_http_the_caller_cannot_name_files_of_the_server(call, tmp_path, monkeypatch):
     monkeypatch.setattr(server, "_local_files", False)
-    r = call("make_collage", panels=[{"image": "/etc/passwd"}])
+    r = call("render_meme", slug="cat", beside="/etc/passwd")
     assert r.is_error and "not as file paths" in r.content[0].text
 
 
@@ -92,12 +89,11 @@ def test_chatgpt_is_told_which_argument_takes_the_files_of_the_chat():
     async def go():
         async with Client(server.mcp) as c:
             return {t.name: t for t in (await c.list_tools()).tools}
-    tools = asyncio.run(go())
-    for name in ("render_meme", "make_collage"):
-        assert tools[name].meta["openai/fileParams"] == ["attachments"]
-        assert tools[name].meta["ui"]["resourceUri"]
-        schema = tools[name].input_schema["$defs"]["Attachment"]
-        assert schema["required"] == ["download_url", "file_id"] and schema["additionalProperties"] is False
+    tool = asyncio.run(go())["render_meme"]
+    assert tool.meta["openai/fileParams"] == ["attachments"]
+    assert tool.meta["ui"]["resourceUri"]
+    schema = tool.input_schema["$defs"]["Attachment"]
+    assert schema["required"] == ["download_url", "file_id"] and schema["additionalProperties"] is False
 
 
 def test_attached_files_are_downloaded_and_never_read_from_disk(call, monkeypatch):
@@ -108,7 +104,7 @@ def test_attached_files_are_downloaded_and_never_read_from_disk(call, monkeypatc
     attached = [{"download_url": "https://files.example/a", "file_id": "file_1"}]
     r = call("render_meme", slug="dog", layout="boxes", texts=["", ""], attachments=attached)
     assert not r.is_error and seen == [("https://files.example/a", False)]
-    r = call("make_collage", panels=[{"image": "attachment:2"}], attachments=attached)
+    r = call("render_meme", slug="cat", beside="attachment:2", attachments=attached)
     assert r.is_error and "1 files were attached" in r.content[0].text
 
 
@@ -125,7 +121,7 @@ def test_a_photo_uploaded_through_a_one_time_link_can_be_used(call, monkeypatch)
         assert http.put(path, content=photo.getvalue()).status_code == 200
         assert http.put(path, content=b"again").status_code == 404
         assert http.put("/upload/made-up", content=b"x").status_code == 404
-    r = call("make_collage", panels=[{"image": link["picture"]}])
+    r = call("render_meme", slug="cat", beside=link["picture"])
     assert not r.is_error
-    r = call("make_collage", panels=[{"image": "upload:made-up"}])
+    r = call("render_meme", slug="cat", beside="upload:made-up")
     assert r.is_error and "ask for a new link" in r.content[0].text
