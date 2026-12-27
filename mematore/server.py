@@ -259,7 +259,9 @@ def _serve_http(host, port):
         security = TransportSecuritySettings(
             allowed_hosts=[public.netloc, "127.0.0.1:*", "localhost:*"],
             allowed_origins=[f"{public.scheme}://{public.netloc}", "http://127.0.0.1:*", "http://localhost:*"])
-    mcp.run(transport="streamable-http", host=host, port=port, stateless_http=True, transport_security=security)
+    # Plain JSON answers, no event stream: some proxies and tunnels do not carry one.
+    mcp.run(transport="streamable-http", host=host, port=port, stateless_http=True, json_response=True,
+            transport_security=security)
 
 
 def _warm_up():
