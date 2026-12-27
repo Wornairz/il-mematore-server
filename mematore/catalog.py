@@ -7,7 +7,7 @@ from pathlib import Path
 DEFAULT_DIR = Path(__file__).resolve().parent.parent.parent / "meme-dataset"
 
 # Where the classic top/bottom captions go: (x, y, w, h) as fractions of the image.
-TTBT_AREAS = {"top": (0.02, 0.02, 0.96, 0.28), "bottom": (0.02, 0.70, 0.96, 0.28)}
+TTBT_AREAS = {"top": (0.03, 0.035, 0.94, 0.29), "bottom": (0.03, 0.675, 0.94, 0.29)}
 
 
 @dataclass(frozen=True)

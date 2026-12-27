@@ -72,18 +72,28 @@ def subject_mask(im):
     return Image.fromarray((out * 255).astype(np.uint8)).resize(im.size, Image.LANCZOS)
 
 
-def find_face(im):
-    """The biggest face, or None: (x, y, w, h) in pixels from forehead to chin, and how many degrees the eyes
-    are tilted clockwise."""
+def _detect(im):
+    """What the detector says about each face, in pixels: x, y, w, h, then x and y of the two eyes and more."""
     k = min(1, 640 / max(im.size))
     small = im.convert("RGB").resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
     detector = cv2.FaceDetectorYN.create(model_path("face_detection_yunet_2023mar.onnx"), "", small.size, 0.7)
     faces = detector.detect(np.asarray(small)[:, :, ::-1].copy())[1]
-    if faces is None:
+    return [] if faces is None else [[float(v) / k for v in face[:14]] for face in faces]
+
+
+def find_faces(im):
+    """Every face, as (x, y, w, h) in pixels from forehead to chin."""
+    return [tuple(face[:4]) for face in _detect(im)]
+
+
+def find_face(im):
+    """The biggest face, or None: (x, y, w, h), and how many degrees the eyes are tilted clockwise."""
+    faces = _detect(im)
+    if not faces:
         return None
     face = max(faces, key=lambda f: f[2] * f[3])
-    x, y, w, h = (float(v) / k for v in face[:4])
-    dx, dy = float(face[6] - face[4]), float(face[7] - face[5])   # from one eye to the other
+    x, y, w, h = face[:4]
+    dx, dy = face[6] - face[4], face[7] - face[5]   # from one eye to the other
     tilt = math.degrees(math.atan2(dy, dx)) if dx > 0.2 * face[2] else 0   # unreliable in profile
     return (x, y, w, h), tilt if abs(tilt) < 45 else 0
 

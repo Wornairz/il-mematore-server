@@ -3,7 +3,7 @@ import io
 import pytest
 from PIL import Image
 
-from mematore.render import RenderError, _fit, blank, capacities, render
+from mematore.render import CLASSIC, PLAIN, RenderError, _base, _fit_caption, _style, blank, capacities, render
 
 
 def picture(result):
@@ -12,7 +12,7 @@ def picture(result):
 
 def test_small_images_are_enlarged_and_text_is_drawn_where_it_belongs(templates):
     cat, _ = templates
-    im, empty = picture(render(cat, "ttbt", ["ciao", ""])), picture(blank(cat))
+    im, empty = picture(render(cat, "ttbt", ["hello", ""])), picture(blank(cat))
     assert im.size == empty.size == (800, 533)
     half = (0, 266, 800, 533)
     assert im.crop((0, 0, 800, 266)).tobytes() != empty.crop((0, 0, 800, 266)).tobytes()
@@ -20,7 +20,7 @@ def test_small_images_are_enlarged_and_text_is_drawn_where_it_belongs(templates)
 
 
 def test_black_text_on_a_white_area(templates):
-    colors = {c for _, c in picture(render(templates[1], "boxes", ["ciao", ""])).convert("L").getcolors()}
+    colors = {c for _, c in picture(render(templates[1], "boxes", ["hello", ""])).convert("L").getcolors()}
     assert min(colors) < 20
 
 
@@ -28,25 +28,49 @@ def test_a_text_up_to_the_declared_capacity_fits_and_a_longer_one_explains(templ
     dog = templates[1]
     room = capacities(dog, "boxes")
     assert room[0] > room[1]
-    render(dog, "boxes", [("parola " * 200)[:room[0] - 10], ""])
+    render(dog, "boxes", [("others " * 200)[:room[0] - 10], ""])
     with pytest.raises(RenderError, match=r"text 2 \(the tag\) does not fit.*about \d+ fit"):
-        render(dog, "boxes", ["ok", "questo testo non ci sta proprio"])
+        render(dog, "boxes", ["ok", "this text really does not fit"])
 
 
 @pytest.mark.parametrize("layout, texts, message", [
     ("ttbt", ["a", "b"], "no 'ttbt' layout, only: boxes"),
     ("boxes", ["a"], "takes 2 texts, got 1. In order: the sign; the tag"),
     ("boxes", ["", " "], "empty"),
-    ("boxes", ["ciao 😂", ""], "cannot draw: 😂"),
+    ("boxes", ["hello 😂", ""], "cannot draw: 😂"),
 ])
 def test_errors_say_how_to_fix_the_call(templates, layout, texts, message):
     with pytest.raises(RenderError, match=message):
         render(templates[1], layout, texts)
 
 
-def test_a_caption_prefers_fewer_lines_and_never_leaves_a_word_alone(templates):
-    top = templates[0].slots("ttbt")[0]
-    _, lines = _fit("QUANDO SCOPRI CHE LA RIUNIONE POTEVA ESSERE UNA EMAIL", top, (800, 533))
-    assert len(lines) == 2
+def caption(text, template, faces=(), limit=1600):
+    return _fit_caption(text, template.slots("ttbt")[0], (800, 533), CLASSIC, faces, limit)
+
+
+def test_a_top_text_is_big_and_never_leaves_a_word_alone(templates):
+    px, lines = caption("WHEN YOU FIND OUT THAT THE MEETING COULD HAVE BEEN AN EMAIL", templates[0])
+    assert px > 0.09 * 533 and len(lines) == 2
     assert min(map(len, lines)) > 0.7 * max(map(len, lines))
-    assert _fit("UNO\nDUE TRE QUATTRO", top, (800, 533))[1] == ["UNO", "DUE TRE QUATTRO"]
+    assert caption("ONE\nTWO THREE FOUR", templates[0])[1] == ["ONE", "TWO THREE FOUR"]
+
+
+def test_a_top_text_gets_smaller_rather_than_cover_a_face(templates):
+    text = "WHEN THE TEACHER SAYS THE EXAM IS EASY"
+    px, lines = caption(text, templates[0])
+    smaller, one = caption(text, templates[0], faces=[(350, 70, 100, 120)])
+    assert len(lines) == 2 and len(one) == 1 and smaller < px
+
+
+def test_top_and_bottom_have_similar_sizes(templates, monkeypatch):
+    sizes = []
+    monkeypatch.setattr("mematore.render._write", lambda image, slot, px, lines, style: sizes.append(px))
+    render(templates[0], "ttbt", ["me", "me too, but with a much longer explanation that goes on and on for three lines"])
+    assert max(sizes) <= 1.36 * min(sizes)
+
+
+def test_classic_text_on_pictures_and_plain_text_on_blank_space(templates):
+    cat, dog = templates
+    assert _style(_base(cat), cat.slots("ttbt")[0]) is CLASSIC
+    assert _style(_base(dog), dog.slots("boxes")[0]) is PLAIN
+    assert CLASSIC.upper and not PLAIN.upper

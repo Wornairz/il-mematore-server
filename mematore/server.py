@@ -49,7 +49,10 @@ Own pictures: decide from the request where each one goes, the user will not tel
   template's "pictures" places, passed as images in the order of those roles. search_memes with with_pictures=true
   returns only templates that have them.
 - As someone or something facing or reacting to what the template shows ("Gordon Ramsay insulting Sasuke", with a
-  template that only has Sasuke): pass it as beside, which works on any template and shows it as a second panel.
+  template that only has Sasuke): pass it as extra_picture, which works on any template and shows it as a
+  second panel. Choose its position from how the scene reads: right or left when the two face each other or one
+  acts on the other (on the side the template opens to), below when it is the answer, the result or the "after",
+  above when it comes first.
 A line said about the whole scene usually goes in caption, above the image, and works on any template too.
 A picture is a file path or file name on the user's computer, a web address or a data URI.
 
@@ -148,23 +151,24 @@ def render_meme(
     images: Annotated[list[str], Field(description="The user's own pictures, one per role in the template's "
                                        '"pictures", in order: file path or name, web address, data URI, '
                                        '"upload:..." or "attachment:N". "" leaves that place as it is')] = [],
-    beside: Annotated[str, Field(description="A user's picture to show as a second panel next to the template, "
-                                             "uncut: same forms as images")] = "",
-    side: Annotated[Literal["right", "left"], Field(description="Which side the beside picture goes")] = "right",
+    extra_picture: Annotated[str, Field(description="A user's picture to show as a second panel next to the "
+                                                    "template, background included: same forms as images")] = "",
+    position: Annotated[Literal["right", "left", "above", "below"],
+                        Field(description="Where extra_picture goes, seen from the template")] = "right",
     caption: Annotated[str, Field(description="A line on a white band above the whole meme, in normal case")] = "",
     attachments: Annotated[list[Attachment], ATTACHMENTS] = [],
 ) -> list:
-    """Make the meme: texts on a template, the user's pictures in it or beside it, a caption above. Returns it.
+    """Make the meme: texts on a template, the user's pictures in it or next to it, a caption above. Returns it.
     Do not describe the result: it is shown."""
     try:
         template = _template(slug)
-        if attachments and not images and not beside:   # not said where: inside if there is room, else beside
+        if attachments and not images and not extra_picture:   # not said where: inside if there is room
             if template.pictures:
                 images = [f"attachment:{n}" for n in range(1, len(attachments) + 1)]
             else:
-                beside = "attachment:1"
+                extra_picture = "attachment:1"
         result = render(template, layout, texts, _pictures(images, attachments),
-                        _picture(beside, attachments) if beside.strip() else None, side, caption)
+                        _picture(extra_picture, attachments) if extra_picture.strip() else None, position, caption)
         return [Image(data=result, format="jpeg")]
     except RenderError as e:
         raise ToolError(str(e)) from e
