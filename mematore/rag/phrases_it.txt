@@ -48,8 +48,8 @@ bear-grylls: Bear Grylls tra la neve; bere la propria pipì per sopravvivere; so
 bell-curve: curva di distribuzione del QI; il principiante e l'esperto fanno la stessa cosa, quello in mezzo si complica la vita; il tizio incappucciato e lo stupido d'accordo
 bender: Bender il robot di Futurama; me lo faccio da solo, con blackjack e squillo; allora me ne vado e mi organizzo per conto mio
 bernie-i-am-once-again-asking: Bernie Sanders col giaccone; ve lo chiedo di nuovo per favore; supplicare un favore
-big-bird-and-snuffy: Big Bird e Snuffy di Sesame Street; dialogo tra un ottimista e un perplesso; pupazzo giallo e mammut marrone
 big-bird: uccellone giallo di Sesame Street; dire un'ingenuità; pupazzo gigante giallo
+big-bird-and-snuffy: Big Bird e Snuffy di Sesame Street; dialogo tra un ottimista e un perplesso; pupazzo giallo e mammut marrone
 big-ego-man: uomo accanto a un tamburo enorme; si crede chissà chi; ego smisurato
 bike-fall: ciclista che si mette il bastone tra le ruote da solo; mi rovino da solo e poi do la colpa agli altri; autosabotaggio in bicicletta
 bill-murray-golf: Bill Murray sul campo da golf; saluto rilassato; prendersela comoda
@@ -118,8 +118,8 @@ domino-effect: fila di domino dal piccolo al gigante; da una cosa minuscola nasc
 doug: Doug il cartone anni novanta; saluto impacciato; ragazzino col gilet verde
 downcast-dark-souls: cavaliere di Dark Souls seduto e sconfitto; ho perso un'altra volta; stanco e senza speranza
 downvoting-roman: imperatore romano col pollice in giù, il Gladiatore; bocciato; condanno questa cosa
-dr-evil-laser: Dottor Male che fa le virgolette con le dita; un "laser"; cosiddetto, tra virgolette
 dr-evil: Dottor Male di Austin Powers col mignolo; un milione di dollari; piano malvagio ridicolo
+dr-evil-laser: Dottor Male che fa le virgolette con le dita; un "laser"; cosiddetto, tra virgolette
 drake-yes-no: Drake che rifiuta e poi approva; questo no, quello sì; preferire un'alternativa
 epic-handshake: Schwarzenegger e Carl Weathers in Predator, stretta di mano tra braccia muscolose; due gruppi diversi uniti dalla stessa cosa; su questo siamo tutti d'accordo
 everything-the-light-touches: Mufasa e Simba sulla rupe, il Re Leone; tutto ciò che è illuminato dal sole è nostro; e quel posto là in ombra? non ci devi andare mai
@@ -156,9 +156,9 @@ good-guy-socially-awkward-penguin: pinguino imbarazzato e Good Guy Greg; figurac
 grandma-finds-the-internet: nonna che scopre internet; anziana davanti al portatile; non capire la tecnologia
 grant-gustin-over-grave: Flash che fa il segno di vittoria sulla tomba, Oliver Queen; finalmente è morto; festeggiare la fine di qualcosa
 grim-reaper-knocking-door: la morte che bussa alle porte; il prossimo sei tu; ne ha già fatti fuori tanti e adesso tocca a un altro
+grumpy-cat: gatto imbronciato; no e basta; di malumore, odio tutto
 grumpy-cat-does-not-believe: Grumpy Cat che non crede nelle fate, Peter Pan; io non ci credo; stroncare una cosa magica
 grumpy-cat-sky: Grumpy Cat nel cielo nuvoloso; lamentarsi del bel tempo; gatto scontroso tra le nuvole
-grumpy-cat: gatto imbronciato; no e basta; di malumore, odio tutto
 grumpy-toad: rospo imbronciato; brontolare per niente; rana scocciata
 grus-plan: Gru di Cattivissimo Me con la lavagna; il piano sembrava perfetto e poi ti accorgi dell'errore; piano che si ritorce contro
 gus-fring-we-are-not-the-same: Gus Fring si sistema la cravatta; io e te non siamo uguali; sentirsi superiori con classe
@@ -298,6 +298,7 @@ sadly-i-am-only-an-eel: purtroppo sono solo un'anguilla; vorrei ma non posso; li
 salt-bae: Salt Bae, Nusret; aggiungere un pizzico con stile; tocco finale
 samuel-jackson-glance: Samuel L. Jackson in Pulp Fiction; ripetilo se hai coraggio; sguardo minaccioso
 sarcastic-bear: orso sarcastico; oh poverino, scusami tanto; risposta ironica
+sasuke-grabbed-by-the-neck: Sasuke preso per il collo; Itachi che strozza Sasuke, sei debole Sasuke ti manca l'odio; qualcuno che umilia e rimette al suo posto un altro
 satisfied-seal: foca felice con gli occhi chiusi; soddisfazione per una piccola cosa; appagato
 say-the-line-bart: di' la battuta Bart, Simpson; ripetere il tormentone che tutti aspettano; sempre la solita frase e tutti applaudono
 scared-cat: gatto terrorizzato; che paura; spavento improvviso

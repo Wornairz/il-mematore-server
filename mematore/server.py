@@ -31,7 +31,7 @@ from . import uploads
 from .catalog import load_templates
 from .pictures import MAX_BYTES, load_picture
 from .rag import DEFAULT_MODEL, Index
-from .render import RenderError, blank, capacities, compose, cutout, meme, render
+from .render import RenderError, blank, capacities, cutout, render
 
 INSTRUCTIONS = """\
 Il Mematore finds meme templates, writes texts on them and adds the user's own pictures.
@@ -44,11 +44,13 @@ say so instead of passing off another one. If the request is vague, propose up t
 Making: pick the template, put each text in the role it belongs to and call render_meme. Keep the user's words; if a
 text does not fit, shorten it and say so. If they leave the texts to you, write them short.
 
-Own pictures: there are two ways, and they can be combined.
-- Inside a template ("put my friend's face on him"): only templates that list "pictures" allow it; search with
-  with_pictures=true to get only those. Pass the pictures to render_meme in the order of those roles. If the meme
-  they want has none, say so and offer to put the picture beside it.
-- Beside a meme or other pictures, with an optional caption above: make_collage.
+Own pictures: decide from the request where each one goes, the user will not tell you in these words.
+- In place of a character ("put my friend's face on him", "make him Drake") or as the object in the scene: the
+  template's "pictures" places, passed as images in the order of those roles. search_memes with with_pictures=true
+  returns only templates that have them.
+- As someone or something facing or reacting to what the template shows ("Gordon Ramsay insulting Sasuke", with a
+  template that only has Sasuke): pass it as beside, which works on any template and shows it as a second panel.
+A line said about the whole scene usually goes in caption, above the image, and works on any template too.
 A picture is a file path or file name on the user's computer, a web address or a data URI.
 
 Photos attached to the chat:
@@ -140,55 +142,30 @@ apps.add_html_resource(VIEWER, Path(__file__).with_name("viewer.html").read_text
 @apps.tool(resource_uri=VIEWER, annotations=READ_ONLY, structured_output=False, meta=FILE_PARAMS)
 def render_meme(
     slug: Annotated[str, Field(description="The template, as returned by search_memes")],
-    layout: Annotated[Literal["ttbt", "boxes"], Field(description="One of the layouts of that template")],
-    texts: Annotated[list[str], Field(description='One text per role of the layout, in the same order. "" leaves one empty')],
+    layout: Annotated[Literal["ttbt", "boxes"] | None,
+                      Field(description="One of the layouts of that template. Leave out to write no text on it")] = None,
+    texts: Annotated[list[str], Field(description='One text per role of the layout, in the same order. "" leaves one empty')] = [],
     images: Annotated[list[str], Field(description="The user's own pictures, one per role in the template's "
                                        '"pictures", in order: file path or name, web address, data URI, '
                                        '"upload:..." or "attachment:N". "" leaves that place as it is')] = [],
+    beside: Annotated[str, Field(description="A user's picture to show as a second panel next to the template, "
+                                             "uncut: same forms as images")] = "",
+    side: Annotated[Literal["right", "left"], Field(description="Which side the beside picture goes")] = "right",
+    caption: Annotated[str, Field(description="A line on a white band above the whole meme, in normal case")] = "",
     attachments: Annotated[list[Attachment], ATTACHMENTS] = [],
 ) -> list:
-    """Make the meme: write the texts on a template, optionally with the user's pictures in it, and return it.
+    """Make the meme: texts on a template, the user's pictures in it or beside it, a caption above. Returns it.
     Do not describe the result: it is shown."""
     try:
-        if not images:   # only attachments: they fill the places in order
-            images = [f"attachment:{n}" for n in range(1, len(attachments) + 1)]
-        return [Image(data=render(_template(slug), layout, texts, _pictures(images, attachments)), format="jpeg")]
-    except RenderError as e:
-        raise ToolError(str(e)) from e
-
-
-class Panel(BaseModel):
-    """One piece of a collage: either a picture of the user (image) or a meme template (slug)."""
-    image: str = Field("", description="A picture of the user: file path or name, web address, data URI, "
-                                       '"upload:..." or "attachment:N"')
-    slug: str = Field("", description="A meme template, as returned by search_memes")
-    layout: Literal["ttbt", "boxes", ""] = Field("", description="For a template with texts: one of its layouts")
-    texts: list[str] = Field([], description="The texts of that layout, in order")
-    images: list[str] = Field([], description="Pictures to put inside the template, as in render_meme")
-
-
-def _panel(p, attachments):
-    if bool(p.image.strip()) == bool(p.slug.strip()):
-        raise ToolError("Each panel needs either image or slug, not both.")
-    if p.slug:
-        return meme(_template(p.slug), p.layout or None, p.texts, _pictures(p.images, attachments))
-    if p.texts or p.layout or p.images:
-        raise ToolError("layout, texts and images go only with a slug. For words over a picture use the caption.")
-    return _picture(p.image, attachments)
-
-
-@apps.tool(resource_uri=VIEWER, annotations=READ_ONLY, structured_output=False, meta=FILE_PARAMS)
-def make_collage(
-    panels: Annotated[list[Panel], Field(description="The pieces, from left to right or top to bottom",
-                                         min_length=1, max_length=4)],
-    caption: Annotated[str, Field(description="Text on a white band above everything, as in a social media post")] = "",
-    direction: Annotated[Literal["row", "column"], Field(description="Side by side, or stacked")] = "row",
-    attachments: Annotated[list[Attachment], ATTACHMENTS] = [],
-) -> list:
-    """Put memes and the user's pictures next to each other, with an optional caption above, and return the result.
-    Do not describe it: it is shown."""
-    try:
-        return [Image(data=compose([_panel(p, attachments) for p in panels], caption, direction), format="jpeg")]
+        template = _template(slug)
+        if attachments and not images and not beside:   # not said where: inside if there is room, else beside
+            if template.pictures:
+                images = [f"attachment:{n}" for n in range(1, len(attachments) + 1)]
+            else:
+                beside = "attachment:1"
+        result = render(template, layout, texts, _pictures(images, attachments),
+                        _picture(beside, attachments) if beside.strip() else None, side, caption)
+        return [Image(data=result, format="jpeg")]
     except RenderError as e:
         raise ToolError(str(e)) from e
 
@@ -226,7 +203,7 @@ def new_upload_link(
     count: Annotated[int, Field(description="How many photos to upload", ge=1, le=4)] = 1,
 ) -> list[dict]:
     """For photos the user attached to the chat: get one-time links to upload them to, from your code sandbox.
-    Then pass each "picture" id to render_meme or make_collage. Links and photos are forgotten after 30 minutes."""
+    Then pass each "picture" id to render_meme. Links and photos are forgotten after 30 minutes."""
     out = []
     for _ in range(count):
         token = uploads.new_link()

@@ -6,7 +6,7 @@ from PIL import Image
 
 from mematore import pictures
 from mematore.pictures import load_picture
-from mematore.render import RenderError, compose, cutout, render
+from mematore.render import RenderError, cutout, render
 
 
 def png(size=(100, 100), color="red"):
@@ -45,21 +45,25 @@ def test_an_object_stands_on_the_bottom_of_its_box(templates, no_models):
 
 def test_pictures_only_where_the_template_has_room(templates, no_models):
     photo = Image.new("RGBA", (10, 10), "red")
-    with pytest.raises(RenderError, match="no place for a picture"):
+    with pytest.raises(RenderError, match="put the picture beside it"):
         render(templates[0], "ttbt", ["a", "b"], [photo])
     with pytest.raises(RenderError, match="takes 2 pictures, got 3. In order: the dog; the bone"):
         render(templates[1], "boxes", ["", ""], [photo] * 3)
 
 
-def test_collage_puts_panels_side_by_side_or_stacked_with_a_caption():
-    a, b = Image.new("RGBA", (300, 300), "red"), Image.new("RGBA", (600, 300), "blue")
-    row, column = opened(compose([a, b])), opened(compose([a, b], direction="column"))
-    assert row.width > 2.9 * row.height and column.height > 1.4 * column.width
-    captioned = opened(compose([a, b], "Quando è così… “davvero”"))
-    assert captioned.width == row.width and captioned.height > row.height
-    assert max(opened(compose([a] * 4, direction="row")).size) <= 1600
+def test_any_template_takes_a_picture_beside_it_and_a_caption(templates):
+    cat, wide = templates[0], Image.new("RGBA", (900, 300), "red")
+    alone = opened(render(cat, "ttbt", ["ciao", ""]))
+    right, left = opened(render(cat, beside=wide)), opened(render(cat, beside=wide, side="left"))
+    assert right.width == left.width and right.width > 1.9 * alone.width * right.height / alone.height
+    assert red(right, 0.75, 0.5) and not red(right, 0.25, 0.5) and red(left, 0.25, 0.5)
+    captioned = opened(render(cat, beside=wide, caption="Quando è così… “davvero”"))
+    assert captioned.width == right.width and captioned.height > right.height
+    assert max(right.size) <= 1600
     with pytest.raises(RenderError, match="cannot draw"):
-        compose([a], "😂")
+        render(cat, caption="😂")
+    with pytest.raises(RenderError, match="nothing to add"):
+        render(cat)
 
 
 def test_a_file_is_found_by_path_or_by_name_and_phone_photos_are_upright(tmp_path, monkeypatch):
@@ -99,3 +103,21 @@ def test_a_sticker_keeps_its_own_transparency(monkeypatch):
     im.paste((255, 0, 0, 255), (20, 30, 60, 90))
     monkeypatch.setattr(cutout, "subject_mask", lambda _: pytest.fail("no need to remove the background"))
     assert cutout.cut_subject(im).size == (40, 60)
+
+
+def test_the_page_reads_the_meme_and_the_calls_from_the_models_output():
+    import json
+
+    import playground_ask
+
+    def message(kind, *content):
+        return json.dumps({"type": kind, "message": {"content": list(content)}})
+
+    image = {"type": "image", "source": {"type": "base64", "data": base64.b64encode(b"jpeg").decode()}}
+    lines = ["not json",
+             message("assistant", {"type": "tool_use", "name": "mcp__il-mematore__render_meme", "input": {"slug": "x"}}),
+             message("user", {"type": "tool_result", "content": [image]}),
+             json.dumps({"type": "result", "result": "Fatto."})]
+    assert playground_ask.read_events(lines) == (b"jpeg", "Fatto.", [("render_meme", {"slug": "x"})])
+    with pytest.raises(playground_ask.AskError, match="no credit"):
+        playground_ask.read_events([json.dumps({"type": "result", "is_error": True, "result": "no credit"})])

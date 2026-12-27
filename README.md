@@ -6,7 +6,7 @@ Server MCP per cercare meme in linguaggio naturale e crearli, anche con le propr
 |---|---|
 | `mematore/catalog.py` | legge i template dalla repo [meme-dataset](https://github.com/Wornairz/meme-dataset) |
 | `mematore/rag/` | la ricerca: embedding multilingue e indice in memoria |
-| `mematore/render/` | scrive i testi, ritaglia e inserisce le foto, affianca le immagini |
+| `mematore/render/` | scrive i testi, ritaglia e inserisce le foto |
 | `mematore/pictures.py` | legge le immagini dell'utente: file, indirizzo web o data URI |
 | `mematore/server.py` | il server MCP, uno strato sottile sopra le altre parti |
 
@@ -65,10 +65,10 @@ Il server HTTP non ha autenticazione né limiti di frequenza: chi conosce l'indi
 
 ## Le tue immagini
 
-Si possono usare in due modi, anche insieme:
+Decide il modello dalla richiesta dove va la foto:
 
 - **Dentro il meme**, per i template che lo prevedono (campo `pictures` del dataset): al posto del volto di un personaggio, o in un punto libero come quello che l'omino di "C'mon do something" tocca col bastone. Lo sfondo viene tolto da solo; per i volti resta solo la testa. È un ritaglio incollato, non un face swap realistico.
-- **Affiancate** a un meme o tra loro, in riga o in colonna, con una didascalia sopra.
+- **Accanto al meme**, su qualsiasi template, come chi parla a Sasuke o reagisce a quello che si vede (`beside`), con una didascalia sopra se serve (`caption`).
 
 Una foto si può indicare con il percorso del file, con il suo nome se sta in Download, Scrivania o Immagini (oppure nella cartella `MEME_PHOTOS_DIR`), o con un link. Per esempio: "metti la faccia di marco.jpg su Drake, no alla palestra, sì al divano".
 
@@ -93,8 +93,8 @@ Ritaglio e volto usano due modelli locali (ISNet, 170 MB, e YuNet), scaricati in
 
 - `search_memes(query, n, with_pictures)`: i template più vicini per significato, con descrizione, uso, testi richiesti, posti per le immagini e indirizzo dell'immagine.
 - `get_template(slug)`: i dettagli di un template e la sua immagine.
-- `render_meme(slug, layout, texts, images)`: scrive i testi, inserisce le eventuali immagini e restituisce il meme. Se un testo non ci sta, l'errore dice quanto può essere lungo. Dei template GIF usa solo il primo fotogramma. Nelle app che supportano le [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), come Claude Desktop, il meme compare direttamente in chat con il pulsante per scaricarlo (`mematore/viewer.html`).
-- `make_collage(panels, caption, direction)`: affianca fino a 4 riquadri (meme o immagini) con una didascalia facoltativa. Con `--http` le immagini si passano solo come link o data URI, non come percorsi.
+- `render_meme(slug, layout, texts, images, beside, side, caption)`: scrive i testi, inserisce o affianca le immagini, aggiunge la didascalia e restituisce il meme. Se un testo non ci sta, l'errore dice quanto può essere lungo. Dei template GIF usa solo il primo fotogramma. Nelle app che supportano le [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), come Claude Desktop, il meme compare direttamente in chat con il pulsante per scaricarlo (`mematore/viewer.html`).
+Con `--http` le immagini si passano solo come link, data URI o caricamento, non come percorsi.
 
 ## Frasi in italiano
 
@@ -102,14 +102,15 @@ Il dataset è in inglese, le richieste no. `mematore/rag/phrases_it.txt` aggiung
 
 ## Pagina di prova
 
-Per provare a mano la creazione dei meme, senza nessun LLM: scegli il template, carichi le foto, scrivi i testi.
-
 ```bash
 pip install -r requirements-playground.txt
 streamlit run playground.py
 ```
 
 Si apre su http://127.0.0.1:8501, raggiungibile solo dal tuo computer.
+
+- **Chiedi**: alleghi le foto e scrivi cosa vuoi, come in chat. A capire la richiesta è Claude Code (`claude -p`) con l'account con cui ha fatto l'accesso, senza chiavi API; usa questo server MCP e nient'altro. Il modello è `sonnet`, si cambia con `MEMATORE_MODEL`.
+- **A mano**: scegli tu template, foto, didascalia e testi, per controllare ritagli e posizioni senza modello.
 
 ## Test
 

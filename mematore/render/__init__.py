@@ -1,4 +1,4 @@
-"""Draw on a template: texts, the user's pictures, and pictures side by side. No search, no LLM."""
+"""Draw on a template: texts and the user's pictures. No search, no LLM."""
 import io
 import math
 from functools import lru_cache
@@ -12,6 +12,8 @@ FONT = str(Path(__file__).with_name("fonts") / "Anton-Regular.ttf")
 CAPTION_FONT = str(Path(__file__).with_name("fonts") / "Inter-Regular.otf")
 MIN_SIDE, MAX_SIDE = 800, 1600   # the longer side of the result
 MIN_FONT, MAX_FONT = 0.022, 0.11  # font size, as a fraction of the longer / shorter side
+GAP = 10              # white space between the template and the picture beside it
+CAPTION_CHARS = 200   # about four lines
 
 
 class RenderError(ValueError):
@@ -156,15 +158,16 @@ def _overlay(base, slots, texts):
     return layer
 
 
-def render(template, layout, texts, pictures=()):
+def render(template, layout=None, texts=(), pictures=(), beside=None, side="right", caption=""):
     """Returns the meme as JPEG bytes. `texts` follows template.slots(layout); "" leaves a slot empty.
 
-    `pictures` follows template.pictures: an RGBA image to paste in that place, or None to leave it as it is."""
-    return _jpeg(meme(template, layout, texts, pictures))
+    `pictures` follows template.pictures: an RGBA image to paste in that place, or None to leave it as it is.
+    Any template can also take `beside`, an image shown as a second panel on that `side`, and a `caption` above."""
+    return _jpeg(meme(template, layout, texts, pictures, beside, side, caption))
 
 
-def meme(template, layout=None, texts=(), pictures=()):
-    """Like render, but returns the image. With no layout, no texts are written."""
+def meme(template, layout=None, texts=(), pictures=(), beside=None, side="right", caption=""):
+    """Like render, but returns the image."""
     try:
         slots = template.slots(layout) if layout else []
     except ValueError as e:
@@ -175,20 +178,26 @@ def meme(template, layout=None, texts=(), pictures=()):
     if texts and not layout:
         raise RenderError("say which layout the texts are for: " + " or ".join(template.layout))
     if pictures and not template.pictures:
-        raise RenderError(f"{template.slug} has no place for a picture: choose a template that has one, "
-                          "or put the picture beside it")
+        raise RenderError(f"{template.slug} has no place inside it for a picture: put the picture beside it")
     if len(pictures) > len(template.pictures):
         raise RenderError(f"{template.slug} takes {len(template.pictures)} pictures, got {len(pictures)}. In order: "
                           + "; ".join(p.role for p in template.pictures))
-    if layout and not any(t.strip() for t in texts) and not any(pictures):
-        raise RenderError("all the texts are empty")
-    base = _base(template)
+    if not (any(t.strip() for t in texts) or any(pictures) or beside or caption.strip()):
+        raise RenderError("nothing to add: all the texts are empty and there is no picture or caption")
+    image = _base(template)
     for place, picture in zip(template.pictures, pictures):
         if picture:
             sticker, face = _sticker(picture, place.kind)
             for box in place.boxes:
-                _paste(base, place.kind, box, sticker, face)
-    return Image.alpha_composite(base, _overlay(base, slots, texts))
+                _paste(image, place.kind, box, sticker, face)
+    image = Image.alpha_composite(image, _overlay(image, slots, texts))
+    if beside:
+        image = _join(image, _panel(beside, image.width, image.height), side)
+    image = _captioned(image, caption)
+    if max(image.size) > MAX_SIDE:
+        k = MAX_SIDE / max(image.size)
+        image = image.resize((int(image.width * k), int(image.height * k)), Image.LANCZOS)
+    return image
 
 
 def blank(template):
@@ -246,41 +255,48 @@ def _paste(base, kind, box, sticker, face):
     base.alpha_composite(layer)
 
 
-def compose(panels, caption="", direction="row"):
-    """Images side by side ("row") or one under the other ("column"), with an optional caption above, as JPEG."""
-    if not panels:
-        raise RenderError("there is nothing to put together")
-    row = direction == "row"
-    # All panels get the same height in a row, the same width in a column; the result fits in MAX_SIDE.
-    ratios = [p.width / p.height if row else p.height / p.width for p in panels]
-    gap = 10
-    side = min(800, int((MAX_SIDE - gap * (len(panels) + 1) - len(panels)) / max(sum(ratios), 1)))
-    scaled = [p.convert("RGBA").resize((max(1, round(side * r)), side) if row else (side, max(1, round(side * r))),
-                                       Image.LANCZOS) for p, r in zip(panels, ratios)]
-    length = sum(p.width if row else p.height for p in scaled) + gap * (len(scaled) + 1)
-    width, height = (length, side + 2 * gap) if row else (side + 2 * gap, length)
-    header, lines, px = _caption(caption, width, gap)
-    canvas = Image.new("RGBA", (width, height + header), "white")
-    draw = ImageDraw.Draw(canvas)
-    for n, line in enumerate(lines):
-        draw.text((gap * 2, gap * 2 + n * _line_height(px)), line, font=_font(px, CAPTION_FONT), fill="black")
-    offset = gap
-    for panel in scaled:
-        canvas.alpha_composite(panel, (offset, header + gap) if row else (gap, header + offset))
-        offset += (panel.width if row else panel.height) + gap
-    return _jpeg(canvas)
+def _panel(picture, width, height):
+    """The picture filling a panel of that size: what does not fit is cut off, keeping the face if there is one."""
+    width, height = round(width), round(height)
+    picture = picture.convert("RGBA")
+    k = max(width / picture.width, height / picture.height)
+    scaled = picture.resize((max(width, round(picture.width * k)), max(height, round(picture.height * k))),
+                            Image.LANCZOS)
+    cx, cy = scaled.width / 2, scaled.height / 2
+    if scaled.size != (width, height) and (found := cutout.find_face(scaled)):
+        x, y, w, h = found[0]
+        cx, cy = x + w / 2, y + h / 2
+    left = round(min(max(cx - width / 2, 0), scaled.width - width))
+    top = round(min(max(cy - height / 2, 0), scaled.height - height))
+    return Image.alpha_composite(Image.new("RGBA", (width, height), "white"),
+                                 scaled.crop((left, top, left + width, top + height)))
 
 
-def _caption(text, width, gap):
-    """Height of the white band above the panels, the lines in it and their font size."""
+def _join(image, panel, side):
+    canvas = Image.new("RGBA", (image.width + GAP + panel.width, image.height), "white")
+    first, second = (panel, image) if side == "left" else (image, panel)
+    canvas.alpha_composite(first, (0, 0))
+    canvas.alpha_composite(second, (first.width + GAP, 0))
+    return canvas
+
+
+def _captioned(image, text):
+    """The image with the text on a white band above it, as in a social media post."""
     text = text.strip()
     if not text:
-        return 0, [], 0
+        return image
     bad = sorted({c for c in text if not c.isspace() and not _drawable(c, CAPTION_FONT)})
     if bad:
         raise RenderError(f"the caption has characters the font cannot draw: {' '.join(bad)}")
-    px = max(22, round(width * 0.042))
-    lines = _wrap(text, _font(px, CAPTION_FONT), width - 4 * gap)
+    px = max(22, round(image.width * 0.042))
+    lines = _wrap(text, _font(px, CAPTION_FONT), image.width - 4 * GAP)
     if not lines or len(lines) > 8:
-        raise RenderError("the caption is too long, or has a word too long for the width")
-    return len(lines) * _line_height(px) + 2 * gap, lines, px
+        raise RenderError(f"the caption is too long (about {CAPTION_CHARS} characters fit), "
+                          "or has a word too long for the width")
+    header = len(lines) * _line_height(px) + 2 * GAP
+    canvas = Image.new("RGBA", (image.width, image.height + header), "white")
+    canvas.alpha_composite(image, (0, header))
+    draw = ImageDraw.Draw(canvas)
+    for n, line in enumerate(lines):
+        draw.text((2 * GAP, GAP + n * _line_height(px)), line, font=_font(px, CAPTION_FONT), fill="black")
+    return canvas
