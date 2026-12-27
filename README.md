@@ -100,6 +100,17 @@ Ritaglio e volto usano due modelli locali (ISNet, 170 MB, e YuNet), scaricati in
 
 Il dataset è in inglese, le richieste no. `mematore/rag/phrases_it.txt` aggiunge a ogni meme qualche frase in italiano: chi o cosa si vede e quando si usa. Un meme aggiunto al dataset si trova anche senza, ma conviene scriverne la riga; `eval.rag.run` elenca quelli che mancano.
 
+## Pagina di prova
+
+Per provare a mano la creazione dei meme, senza nessun LLM: scegli il template, carichi le foto, scrivi i testi.
+
+```bash
+pip install -r requirements-playground.txt
+streamlit run playground.py
+```
+
+Si apre su http://127.0.0.1:8501, raggiungibile solo dal tuo computer.
+
 ## Test
 
 ```bash
