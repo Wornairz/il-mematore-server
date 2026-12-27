@@ -18,8 +18,8 @@ You need git, Python (3.10 or later: tried with 3.13) and about 3 GB of free spa
 
 ```bash
 git clone https://github.com/Wornairz/meme-dataset.git
-git clone https://github.com/Wornairz/Il-Mematore.git
-cd Il-Mematore
+git clone https://github.com/Wornairz/il-mematore-server.git
+cd il-mematore-server
 python3 -m venv .venv
 source .venv/bin/activate            # on Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -36,15 +36,15 @@ Any app that can start a local MCP server will do. Most take this configuration,
 {
   "mcpServers": {
     "il-mematore": {
-      "command": "/path/Il-Mematore/.venv/bin/python",
+      "command": "/path/il-mematore-server/.venv/bin/python",
       "args": ["-m", "mematore.server"],
-      "env": { "PYTHONPATH": "/path/Il-Mematore" }
+      "env": { "PYTHONPATH": "/path/il-mematore-server" }
     }
   }
 }
 ```
 
-On Windows the command is `C:\\path\\Il-Mematore\\.venv\\Scripts\\python.exe`, with double backslashes in `PYTHONPATH` too.
+On Windows the command is `C:\\path\\il-mematore-server\\.venv\\Scripts\\python.exe`, with double backslashes in `PYTHONPATH` too.
 
 Where it goes depends on the app: look for "MCP servers" in its settings or documentation. In Claude Desktop, for example, it is Settings > Developer > Edit Config. If there are other servers, add `il-mematore` next to them. Then quit the app completely, open it again and ask, for example, "find me the meme of the guy sweating in front of two buttons".
 
