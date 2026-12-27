@@ -111,7 +111,7 @@ def test_attached_files_are_downloaded_and_never_read_from_disk(call, monkeypatc
 def test_a_photo_uploaded_through_a_one_time_link_can_be_used(call, monkeypatch):
     from starlette.testclient import TestClient
 
-    monkeypatch.setenv("MEMATORE_PUBLIC_URL", "https://meme.example/")
+    monkeypatch.setenv("PUBLIC_URL", "https://meme.example/")
     [link] = server.new_upload_link()
     assert link["upload_url"].startswith("https://meme.example/upload/")
     path = link["upload_url"].removeprefix("https://meme.example")

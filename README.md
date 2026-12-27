@@ -84,10 +84,10 @@ A photo can be given as a file path, as a file name if it is in Downloads, Deskt
 The model sees the attached photo but cannot copy its content into a tool call: the app has to. It takes the server online over HTTPS, and one of these:
 
 - **The app passes the files by itself**, in the `attachments` argument (`openai/fileParams`, as ChatGPT does).
-- **The model has a code sandbox with network access** to the server's domain, as Claude can: when `MEMATORE_PUBLIC_URL` is set there is the `new_upload_link` tool, and the model uploads the photo from there.
+- **The model has a code sandbox with network access** to the server's domain, as Claude can: when `PUBLIC_URL` is set there is the `new_upload_link` tool, and the model uploads the photo from there.
 
 ```bash
-MEMATORE_PUBLIC_URL=https://meme.example.com python -m mematore.server --http
+PUBLIC_URL=https://meme.example.com python -m mematore.server --http
 ```
 
 Uploaded photos stay in memory for 30 minutes and are never written to disk. With the local server (stdio) attachments do not arrive: use the file name.
@@ -124,15 +124,24 @@ It opens at http://127.0.0.1:8501, reachable only from your computer.
   - **Claude Code**, if it is installed, with the account it is signed in to and no key.
 - **By hand**: you choose template, photos inside it, caption and texts, to check cut-outs, fonts and positions without a model.
 
-To avoid filling in the "Ask" tab every time, set these before starting the page:
-
-| Variable | What it is |
-|---|---|
-| `MEMATORE_MODEL` | the model, for example `openai:gpt-6-luna`, `anthropic:claude-haiku-5-5`, `google:…`, `ollama:…` |
-| `MEMATORE_API_KEY` | the key of that provider |
-| `MEMATORE_BASE_URL` | only for compatible services or local models, for example `http://localhost:11434/v1` for Ollama |
+To avoid filling in the "Ask" tab every time, set `LLM_MODEL` and `LLM_API_KEY` before starting the page: see [Environment variables](#environment-variables).
 
 The page installs the packages for OpenAI, Google and Anthropic, which cover the services compatible with them. For another provider, install its own, for example `pip install "pydantic-ai-slim[mistral]"`.
+
+## Environment variables
+
+All optional.
+
+| Variable | Used by | What it is |
+|---|---|---|
+| `LLM_MODEL` | playground | the model that understands the requests, as `provider:model`: `openai:gpt-6-luna`, `anthropic:claude-haiku-5-5`, `google:…`, `ollama:…` |
+| `LLM_API_KEY` | playground | the key of that provider |
+| `LLM_BASE_URL` | playground | the address of a compatible service or of a local model, for example `http://localhost:11434/v1` for Ollama |
+| `MEME_DATASET_DIR` | server, playground | the folder of `meme-dataset`, if it is not next to this one |
+| `MEME_PHOTOS_DIR` | server, playground | the folder where photos given by name are searched, in place of Downloads, Desktop and Pictures |
+| `MEME_IMAGES_URL` | server | the web address of the template images, given in the search results |
+| `EMBEDDING_MODEL` | server, playground | the search model: `e5-large` (default), or `mpnet`, `minilm` or `potion`, smaller and less accurate |
+| `PUBLIC_URL` | server with `--http` | the address where the server is reachable from the internet |
 
 ## Tests
 

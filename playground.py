@@ -61,16 +61,16 @@ def choose_model():
     if way != any_provider:
         model = st.text_input("Model (empty: its default)", key="claude-code-model")
         return partial(playground_ask.ask_claude_code, model=model.strip())
-    preset = os.environ.get("MEMATORE_MODEL", "")
+    preset = os.environ.get("LLM_MODEL", "")
     model = st.text_input("Model", preset, key="model", placeholder="provider:model",
                           help="It must see pictures and call tools. Names are those of "
                                "[Pydantic AI](https://ai.pydantic.dev/models/overview/), such as openai:…, "
                                "google:…, anthropic:…, openrouter:…, ollama:…").strip()
     # The saved key and address belong to the provider of the saved model: never send them to another one.
     same = bool(preset) and model.split(":")[0] == preset.split(":")[0]
-    saved_key, saved_url = (os.environ.get(v, "") if same else "" for v in ("MEMATORE_API_KEY", "MEMATORE_BASE_URL"))
+    saved_key, saved_url = (os.environ.get(v, "") if same else "" for v in ("LLM_API_KEY", "LLM_BASE_URL"))
     key = st.text_input("API key", type="password", key="key", autocomplete="off",
-                        placeholder="using MEMATORE_API_KEY" if saved_key else "",
+                        placeholder="using LLM_API_KEY" if saved_key else "",
                         help="Sent only to that provider, and forgotten when you close the page.").strip()
     url = st.text_input("Base URL (optional)", saved_url, key=f"url-{same}",
                         help="For compatible services, or a model on this computer: "

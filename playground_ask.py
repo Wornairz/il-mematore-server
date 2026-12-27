@@ -20,7 +20,7 @@ You make memes for the user with the il-mematore tools. Answer in the language t
 two short sentences. Do what they ask without asking for confirmation; if they leave the words to you, write them.
 """
 # What the server needs from the environment of the page.
-PASSED = ("MEME_DATASET_DIR", "MEMATORE_EMBEDDINGS", "FASTEMBED_CACHE_PATH")
+PASSED = ("MEME_DATASET_DIR", "EMBEDDING_MODEL", "FASTEMBED_CACHE_PATH")
 
 # Pydantic AI: no banner in the terminal, no daily check for updates.
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")

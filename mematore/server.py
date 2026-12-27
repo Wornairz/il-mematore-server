@@ -3,7 +3,7 @@
     python -m mematore.server                 # stdio: the client starts it
     python -m mematore.server --http          # http://127.0.0.1:8000/mcp
 
-When the HTTP server is reachable from the internet, set MEMATORE_PUBLIC_URL to its address (https://...): it is then
+When the HTTP server is reachable from the internet, set PUBLIC_URL to its address (https://...): it is then
 accepted as a host, and clients can upload the user's photos to it.
 
 No LLM in here: understanding the request and choosing among the candidates is up to whoever connects.
@@ -78,7 +78,7 @@ def _templates():
 
 @lru_cache(maxsize=1)
 def _load_index():
-    return Index(list(_templates().values()), os.environ.get("MEMATORE_EMBEDDINGS", DEFAULT_MODEL))
+    return Index(list(_templates().values()), os.environ.get("EMBEDDING_MODEL", DEFAULT_MODEL))
 
 
 def _index():
@@ -200,7 +200,7 @@ def get_template(slug: Annotated[str, Field(description="A slug returned by sear
 
 
 def _public_url():
-    return os.environ.get("MEMATORE_PUBLIC_URL", "").rstrip("/")
+    return os.environ.get("PUBLIC_URL", "").rstrip("/")
 
 
 def new_upload_link(
