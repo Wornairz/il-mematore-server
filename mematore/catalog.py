@@ -19,6 +19,7 @@ class Slot:
     w: float
     h: float
     valign: str = "middle"
+    angle: float = 0   # degrees, counterclockwise, around the center: how tilted the surface under the text is
 
 
 @dataclass(frozen=True)
@@ -65,7 +66,7 @@ class Template:
         if layout == "ttbt":
             return [Slot(f"{pos}: {self.layout['ttbt'][pos]}", *TTBT_AREAS[pos], valign=pos)
                     for pos in ("top", "bottom") if pos in self.layout["ttbt"]]
-        return [Slot(b["role"], b["x"], b["y"], b["w"], b["h"]) for b in self.layout["boxes"]]
+        return [Slot(b["role"], b["x"], b["y"], b["w"], b["h"], angle=b.get("angle", 0)) for b in self.layout["boxes"]]
 
     def roles(self) -> dict:
         return {name: [s.role for s in self.slots(name)] for name in self.layout}

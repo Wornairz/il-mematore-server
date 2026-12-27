@@ -1,7 +1,8 @@
 import io
 
+import numpy as np
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from mematore.render import CLASSIC, PLAIN, RenderError, _base, _fit_caption, _style, blank, capacities, render
 
@@ -74,3 +75,35 @@ def test_classic_text_on_pictures_and_plain_text_on_blank_space(templates):
     assert _style(_base(cat), cat.slots("ttbt")[0]) is CLASSIC
     assert _style(_base(dog), dog.slots("boxes")[0]) is PLAIN
     assert CLASSIC.upper and not PLAIN.upper
+
+
+def test_text_in_a_tilted_box_is_tilted(templates):
+    dog = templates[1]
+    box = {"role": "the sheet", "x": 0.1, "y": 0.1, "w": 0.6, "h": 0.6}
+    heights = {}
+    for angle in (0, 20, -20):
+        dog.layout = {"boxes": [{**box, "angle": angle}]}
+        ink = np.asarray(picture(render(dog, "boxes", ["a long straight line"])).convert("L")) < 100
+        rows, cols = np.nonzero(ink)
+        left, right = cols < np.median(cols), cols > np.median(cols)
+        heights[angle] = rows[left].mean() - rows[right].mean()   # how much higher the right end is
+    assert abs(heights[0]) < 10 < heights[20] and heights[-20] < -10
+
+
+def test_a_longer_text_is_smaller_even_with_room_to_spare(templates, monkeypatch):
+    sizes = []
+    monkeypatch.setattr("mematore.render._write", lambda image, slot, px, lines, style: sizes.append(px))
+    dog = templates[1]
+    dog.layout = {"boxes": [{"role": "the wall", "x": 0, "y": 0, "w": 1, "h": 1}]}
+    for text in ("short", "a text of some forty characters, or so..", "a much longer text " * 6):
+        render(dog, "boxes", [text])
+    assert sizes == sorted(sizes, reverse=True) and len(set(sizes)) == 3
+
+
+def test_a_dark_corner_does_not_turn_a_sheet_into_a_picture(templates):
+    dog = templates[1]
+    base = _base(dog)
+    slot = dog.slots("boxes")[0]
+    ImageDraw.Draw(base).rectangle((slot.x * base.width, slot.y * base.height,
+                                    (slot.x + slot.w / 5) * base.width, (slot.y + slot.h / 2) * base.height), "black")
+    assert _style(base, slot) is PLAIN

@@ -66,7 +66,8 @@ The HTTP server has no authentication and no rate limits: whoever knows the addr
 ## Texts and fonts
 
 - **On the picture**: Impact, white, in capitals, with a black outline and a soft shadow. Top and bottom texts (`ttbt`) are as big as they can be without covering too much, get smaller rather than cover a face, and have similar sizes.
-- **On blank space**, such as Drake's empty panels or a sign, and in the caption above the meme: Arial, black, as typed.
+- **On blank space**, such as Drake's empty panels, a sign or a speech bubble, and in the caption above the meme: Arial, black, as typed.
+- **In boxes**, texts are tilted as the box says (`angle` in the dataset), and the longer a text is the smaller it is, even when there is room for more.
 
 Impact and Arial cannot be redistributed, so they are used if the computer has them, as macOS and Windows do. Otherwise two free lookalikes in `mematore/render/fonts/` take their place: Anton and Liberation Sans. On Linux, install the Microsoft core fonts to get the real ones.
 

@@ -12,6 +12,7 @@ from . import cutout
 FONTS = Path(__file__).with_name("fonts")
 MIN_SIDE, MAX_SIDE = 800, 1600   # the longer side of the result
 MIN_FONT, MAX_FONT = 0.022, 0.11  # font size, as a fraction of the longer / shorter side
+LONG_TEXT = 20          # characters: the longer a text is than this, the smaller it is, even if there is room
 TTBT_FONT = 0.07, 0.14  # the same for top and bottom texts, which are bigger when they can
 TTBT_RATIO = 1.35       # how much bigger than the other one of the two can be
 GAP = 10              # white space between the template and the picture next to it
@@ -100,7 +101,8 @@ def _lines_at(text, slot, size, px, style):
 def _fit(text, slot, size, style):
     """The biggest font size, and the lines, to use in the slot. None if not even the smallest font fits."""
     lo = _smallest(size)
-    for px in range(max(lo, round(min(size) * MAX_FONT)), lo - 1, -1):
+    top = min(size) * MAX_FONT * min(1, LONG_TEXT / max(len(text), 1)) ** 0.4
+    for px in range(max(lo, round(top)), lo - 1, -1):
         if lines := _lines_at(text, slot, size, px, style):
             return px, _balance(text, lines, _font(px, style.font))
 
@@ -173,17 +175,26 @@ def _undrawable(text, style):
 
 
 def _style(base, slot):
-    """Plain text on a flat light area, such as a sign or an empty panel. Top and bottom texts are always classic."""
+    """Plain text on a light area, such as a sign, a sheet, a speech bubble or an empty panel. Top and bottom texts
+    are always classic."""
     if slot.valign != "middle":
         return CLASSIC
     x, y = int(slot.x * base.width), int(slot.y * base.height)
     box = x, y, max(x + 1, int((slot.x + slot.w) * base.width)), max(y + 1, int((slot.y + slot.h) * base.height))
+    if slot.angle:   # turn the picture the other way, so that the area under the box is straight
+        base = base.rotate(-slot.angle, Image.BICUBIC, center=_center(slot, base.size))
     grey = ImageStat.Stat(base.convert("L").crop(box))
-    return PLAIN if grey.mean[0] > 200 and grey.stddev[0] < 30 else CLASSIC
+    light = sum(grey.h[201:]) / sum(grey.h)   # an outline or a button in a corner does not make a sheet a picture
+    mean = grey.mean[0]
+    return PLAIN if (mean > 210 and light > 0.85) or (mean > 200 and grey.stddev[0] < 30) else CLASSIC
+
+
+def _center(slot, size):
+    return (slot.x + slot.w / 2) * size[0], (slot.y + slot.h / 2) * size[1]
 
 
 def _write(image, slot, px, lines, style):
-    """Draw the lines centered in the slot, or against its top or bottom edge."""
+    """Draw the lines centered in the slot, or against its top or bottom edge, tilted as the slot is."""
     font, stroke, step = _font(px, style.font), _stroke(px, style), _line_height(px, style)
     x, y, w, h = slot.x * image.width, slot.y * image.height, slot.w * image.width, slot.h * image.height
     capital = -font.getbbox("H", anchor="ls")[1]
@@ -194,6 +205,8 @@ def _write(image, slot, px, lines, style):
     for n, line in enumerate(lines):
         draw.text((x + w / 2, baseline + n * step), line, font=font, fill=style.fill, anchor="ms",
                   stroke_width=stroke, stroke_fill="black" if stroke else None)
+    if slot.angle:
+        layer = layer.rotate(slot.angle, Image.BICUBIC, center=_center(slot, image.size))
     if style.outline:
         shadow = Image.new("RGBA", image.size, (0, 0, 0, 0))
         shadow.putalpha(layer.getchannel("A").point(lambda a: a * 0.7))
