@@ -13,7 +13,7 @@ FONTS = Path(__file__).with_name("fonts")
 MIN_SIDE, MAX_SIDE = 800, 1600   # the longer side of the result
 MIN_FONT, MAX_FONT = 0.022, 0.11  # font size, as a fraction of the longer / shorter side
 LONG_TEXT = 20          # characters: the longer a text is than this, the smaller it is, even if there is room
-TTBT_FONT = 0.07, 0.14  # the same for top and bottom texts, which are bigger when they can
+TTBT_MAX_FONT = 0.14   # top and bottom texts can be bigger when they fit
 TTBT_RATIO = 1.35       # how much bigger than the other one of the two can be
 GAP = 10              # white space between the template and the picture next to it
 CAPTION_FONT = 0.045  # as a fraction of the width
@@ -61,16 +61,16 @@ def _size(template):
     return round(w * k), round(h * k)
 
 
-def _wrap(text, font, width):
+def _wrap(text, measure, width):
     """Lines that fit the width, or None if a single word is too wide."""
     lines = []
     for paragraph in text.split("\n"):
         line = ""
         for word in paragraph.split():
-            if font.getlength(word) > width:
+            if measure(word) > width:
                 return None
             longer = f"{line} {word}".strip()
-            if font.getlength(longer) <= width:
+            if measure(longer) <= width:
                 line = longer
             else:
                 lines.append(line)
@@ -91,11 +91,61 @@ def _smallest(size):
     return max(10, round(max(size) * MIN_FONT))
 
 
+def _shadow_offset(px):
+    return max(1, round(px / 25))
+
+
+def _padding(slot, px, style):
+    """Clearance for pixel rounding, rotation and the shadow's blur and offset."""
+    margin = 3 if slot.angle else 1
+    if not style.outline:
+        return margin, margin
+    blur = 3 * math.ceil(px / 12)  # GaussianBlur is three fractional box-blur passes.
+    return margin + blur, margin + blur + _shadow_offset(px)
+
+
+def _ink_box(lines, font, stroke, step):
+    """Text bounds, including the outline, relative to the first centered baseline."""
+    boxes = []
+    for n, line in enumerate(lines):
+        if line:
+            x0, y0, x1, y1 = font.getbbox(line, anchor="ms", stroke_width=stroke)
+            boxes.append((x0, y0 + n * step, x1, y1 + n * step))
+    left, top, right, bottom = zip(*boxes)
+    return min(left), min(top), max(right), max(bottom)
+
+
+def _text_origin(slot, size, bounds, padding):
+    """The horizontal center and the first baseline used to draw the measured text."""
+    _, top, _, bottom = bounds
+    pad_top, pad_bottom = padding
+    y = slot.y * size[1] + pad_top
+    free = slot.h * size[1] - (bottom - top) - pad_top - pad_bottom
+    baseline = y - top + {"top": 0, "middle": free / 2, "bottom": free}[slot.valign]
+    return (slot.x + slot.w / 2) * size[0], baseline
+
+
 def _lines_at(text, slot, size, px, style):
     """The lines of the text at that font size, or None if they don't fit in the slot."""
-    pad = 2 * _stroke(px, style)
-    lines = _wrap(text, _font(px, style.font), slot.w * size[0] - pad)
-    return lines if lines and len(lines) * _line_height(px, style) <= slot.h * size[1] - pad else None
+    font, stroke, step = _font(px, style.font), _stroke(px, style), _line_height(px, style)
+    pad_top, pad_bottom = _padding(slot, px, style)
+    width = slot.w * size[0] - 2 * pad_top
+    height = slot.h * size[1] - pad_top - pad_bottom
+    if width <= 0 or height <= 0:
+        return None
+
+    @lru_cache(maxsize=None)
+    def measure(line):
+        left, _, right, _ = font.getbbox(line, anchor="ms", stroke_width=stroke)
+        return 2 * max(-left, right)
+
+    lines = _wrap(text, measure, width)
+    if lines:
+        balanced = _balance(text, lines, measure)
+        for candidate in (balanced, lines):
+            _, top, _, bottom = _ink_box(candidate, font, stroke, step)
+            if bottom - top <= height:
+                return candidate
 
 
 def _fit(text, slot, size, style):
@@ -104,24 +154,28 @@ def _fit(text, slot, size, style):
     top = min(size) * MAX_FONT * min(1, LONG_TEXT / max(len(text), 1)) ** 0.4
     for px in range(max(lo, round(top)), lo - 1, -1):
         if lines := _lines_at(text, slot, size, px, style):
-            return px, _balance(text, lines, _font(px, style.font))
+            return px, lines
 
 
 def _fit_caption(text, slot, size, style, faces, limit=MAX_SIDE):
     """Like _fit for a top or bottom text: big, but covering little of the picture and as little as it can of faces."""
     short, best = min(size), None
-    for px in range(min(limit, round(short * TTBT_FONT[1])), round(short * TTBT_FONT[0]) - 1, -1):
+    lo = _smallest(size)
+    for px in range(min(limit, max(lo, round(short * TTBT_MAX_FONT))), lo - 1, -1):
+        if best and px / short <= best[0]:
+            break
         lines = _lines_at(text, slot, size, px, style)
         if not lines:
             continue
-        lines = _balance(text, lines, _font(px, style.font))
-        w, h = max(_font(px, style.font).getlength(x) for x in lines), len(lines) * _line_height(px, style)
-        x = slot.x * size[0] + (slot.w * size[0] - w) / 2
-        y = slot.y * size[1] + (slot.h * size[1] - h if slot.valign == "bottom" else 0)
+        bounds = _ink_box(lines, _font(px, style.font), _stroke(px, style), _line_height(px, style))
+        left, top, right, bottom = bounds
+        w, h = right - left, bottom - top
+        x, y = _text_origin(slot, size, bounds, _padding(slot, px, style))
+        x, y = x + left, y + top
         score = px / short - 0.15 * h / short - 0.15 * sum(_covered(f, (x, y, w, h)) for f in faces)
         if not best or score > best[0]:
             best = score, px, lines
-    return best[1:] if best else _fit(text, slot, size, style)
+    return best[1:] if best else None
 
 
 def _covered(face, box):
@@ -138,15 +192,19 @@ def _faces(image):
         return []
 
 
-def _balance(text, lines, font):
+def _balance(text, lines, measure):
     """Break the text in the same number of lines, but of similar width: no single word left at the end."""
     if len(lines) < 2 or "\n" in text:
         return lines
-    lo, hi = max(font.getlength(w) for w in text.split()), max(font.getlength(x) for x in lines)
+    lo, hi = max(measure(w) for w in text.split()), max(measure(x) for x in lines)
     while hi - lo > 2:
         mid = (lo + hi) / 2
-        lo, hi = (lo, mid) if len(_wrap(text, font, mid)) <= len(lines) else (mid, hi)
-    return _wrap(text, font, hi)
+        candidate = _wrap(text, measure, mid)
+        if candidate and len(candidate) <= len(lines):
+            hi, lines = mid, candidate
+        else:
+            lo = mid
+    return lines
 
 
 def _capacity(slot, size, style):
@@ -196,26 +254,29 @@ def _center(slot, size):
 def _write(image, slot, px, lines, style):
     """Draw the lines centered in the slot, or against its top or bottom edge, tilted as the slot is."""
     font, stroke, step = _font(px, style.font), _stroke(px, style), _line_height(px, style)
-    x, y, w, h = slot.x * image.width, slot.y * image.height, slot.w * image.width, slot.h * image.height
-    capital = -font.getbbox("H", anchor="ls")[1]
-    free = h - capital - step * (len(lines) - 1)   # measured on what is seen, not on the font's line box
-    baseline = y + capital + {"top": stroke, "middle": free / 2, "bottom": free - stroke}[slot.valign]
+    bounds = _ink_box(lines, font, stroke, step)
+    x, baseline = _text_origin(slot, image.size, bounds, _padding(slot, px, style))
     layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
     for n, line in enumerate(lines):
-        draw.text((x + w / 2, baseline + n * step), line, font=font, fill=style.fill, anchor="ms",
+        draw.text((x, baseline + n * step), line, font=font, fill=style.fill, anchor="ms",
                   stroke_width=stroke, stroke_fill="black" if stroke else None)
-    if slot.angle:
-        layer = layer.rotate(slot.angle, Image.BICUBIC, center=_center(slot, image.size))
     if style.outline:
         shadow = Image.new("RGBA", image.size, (0, 0, 0, 0))
         shadow.putalpha(layer.getchannel("A").point(lambda a: a * 0.7))
-        image.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(px / 12)), (0, max(1, round(px / 25))))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(px / 12))
+        shaded = Image.new("RGBA", image.size)
+        shaded.alpha_composite(shadow, (0, _shadow_offset(px)))
+        shaded.alpha_composite(layer)
+        layer = shaded
+    if slot.angle:
+        layer = layer.rotate(slot.angle, Image.BICUBIC, center=_center(slot, image.size))
     image.alpha_composite(layer)
 
 
 def _write_all(image, slots, texts):
     problems, todo = [], []
+    faces = None
     for n, (slot, text) in enumerate(zip(slots, texts), 1):
         style = _style(image, slot)
         text = text.strip().upper() if style.upper else text.strip()
@@ -223,24 +284,25 @@ def _write_all(image, slots, texts):
             continue
         if bad := _undrawable(text, style):
             problems.append(f"text {n} has characters the font cannot draw: {bad}")
-        elif fit := _fit(text, slot, image.size, style):
+            continue
+        if slot.valign == "middle":
+            fit = _fit(text, slot, image.size, style)
+        else:
+            if faces is None:
+                faces = _faces(image)
+            fit = _fit_caption(text, slot, image.size, style, faces)
+        if fit:
             todo.append((slot, text, style, fit))
         else:
             problems.append(f"text {n} ({slot.role}) does not fit: it has {len(text)} characters, "
                             f"about {_capacity(slot, image.size, style)} fit, and very long words may not")
     if problems:
         raise RenderError("; ".join(problems))
-    captions = [(slot, text, style) for slot, text, style, _ in todo if slot.valign != "middle"]
-    if captions:
-        faces = _faces(image)
-        fits = [_fit_caption(text, slot, image.size, style, faces) for slot, text, style in captions]
-        limit = round(min(px for px, _ in fits) * TTBT_RATIO)   # the two go together: similar sizes
-        todo = [t for t in todo if t[0].valign == "middle"]
-        for (slot, text, style), fit in zip(captions, fits):
-            if fit[0] > limit:
-                fit = _fit_caption(text, slot, image.size, style, faces, limit)
-            todo.append((slot, text, style, fit))
-    for slot, _, style, fit in todo:
+    caption_sizes = [fit[0] for slot, _, _, fit in todo if slot.valign != "middle"]
+    limit = round(min(caption_sizes) * TTBT_RATIO) if caption_sizes else MAX_SIDE
+    for slot, text, style, fit in todo:
+        if slot.valign != "middle" and fit[0] > limit:
+            fit = _fit_caption(text, slot, image.size, style, faces, limit) or fit
         _write(image, slot, *fit, style)
 
 
@@ -378,7 +440,7 @@ def _captioned(image, text):
         raise RenderError(f"the caption has characters the font cannot draw: {bad}")
     px = max(22, round(image.width * CAPTION_FONT))
     font, step, margin = _font(px, PLAIN.font), _line_height(px, PLAIN), round(px / 2)
-    lines = _wrap(text, font, image.width - 2 * margin)
+    lines = _wrap(text, font.getlength, image.width - 2 * margin)
     if not lines or len(lines) > 8:
         raise RenderError(f"the caption is too long (about {CAPTION_CHARS} characters fit), "
                           "or has a word too long for the width")
