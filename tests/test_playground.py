@@ -30,7 +30,7 @@ def test_the_model_sees_the_photo_and_the_meme_comes_back(tmp_path):
             assert prompt.content[0].media_type == "image/jpeg" and "photo 1: " in prompt.content[1]
             assert {t.name for t in info.function_tools} >= {"search_memes", "render_meme"}
             assert "Il Mematore finds meme templates" in info.instructions
-            return ModelResponse(parts=[ToolCallPart("search_memes", {"query": "when you cry", "english": "when you cry"})])
+            return ModelResponse(parts=[ToolCallPart("search_memes", {"query": "when you cry", "english": "when you cry", "language": "en"})])
         if turn == 1:
             path = messages[0].parts[-1].content[1].split("photo 1: ")[1].rstrip(")")
             return ModelResponse(parts=[ToolCallPart("render_meme", json.dumps({"slug": "cat", "extra_picture": path}))])

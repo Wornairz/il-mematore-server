@@ -99,7 +99,7 @@ Cut-outs and faces use two local models (ISNet, 170 MB, and YuNet), downloaded t
 
 ## Tools
 
-- `search_memes(query, english, n, with_pictures)`: the closest templates by meaning, with description, usage, texts they take, places for pictures and image address.
+- `search_memes(query, english, language, n, with_pictures)`: the closest templates by meaning, with description, usage, texts they take, places for pictures and image address.
 - `get_template(slug)`: the details of a template and its image.
 - `render_meme(slug, layout, texts, images, extra_picture, position, caption)`: makes the meme and returns it. If a text does not fit, the error says how long it can be. Only the first frame of GIF templates is used. In apps that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) the meme shows up right in the chat with a button to download it (`mematore/viewer.html`).
 
@@ -108,6 +108,8 @@ With `--http`, pictures can only be links, data URIs or uploads, not paths.
 ## Searching in any language
 
 The dataset is in English, requests are not. `search_memes` takes each request twice: in the user's own words (`query`) and in English (`english`), translated by the model that calls it. The English finds most memes; the original words find names and catchphrases that a translation loses, such as a meme that only exists in Italian. There is nothing to write for a new meme or a new language.
+
+Some memes only work in one language, and the dataset says which with their `language` field. `search_memes` also takes the user's `language` and leaves out the memes of the others, unless the request names them.
 
 The search model is [EmbeddingGemma](https://huggingface.co/google/embeddinggemma-300m), which runs on your computer and is released under the [Gemma terms](https://ai.google.dev/gemma/terms).
 

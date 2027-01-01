@@ -27,7 +27,7 @@ def call(templates, monkeypatch):
 
 
 def test_search(call):
-    r = call("search_memes", query="tutto brucia", english="everything burns", n=1)
+    r = call("search_memes", query="tutto brucia", english="everything burns", language="it", n=1)
     [found] = r.structured_content["result"]
     assert found["slug"] == "dog"
     assert found["layouts"] == {"boxes": ["the sign", "the tag"]}
@@ -64,7 +64,7 @@ def test_the_finished_meme_comes_with_a_view_that_shows_it_in_the_chat():
 
 
 def test_search_can_keep_only_templates_that_take_a_picture(call):
-    [found] = call("search_memes", query="when you cry", english="when you cry", with_pictures=True).structured_content["result"]
+    [found] = call("search_memes", query="when you cry", english="when you cry", language="en", with_pictures=True).structured_content["result"]
     assert found["slug"] == "dog" and found["pictures"] == ["the dog", "the bone"]
 
 

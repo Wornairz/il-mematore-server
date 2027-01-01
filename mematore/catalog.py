@@ -50,6 +50,7 @@ class Template:
     image: Path
     layout: dict
     pictures: list = field(default_factory=list)
+    language: str = ""   # two-letter code, only for a meme that works in no other language
 
     def text(self) -> str:
         """The text that gets embedded: everything that says what the meme is and when to use it."""
@@ -90,6 +91,7 @@ def load_templates(root=None):
             image=root / d["image"]["file"],
             layout=d["layout"],
             pictures=[Picture(p["role"], p["kind"], tuple(Box(**b) for b in p["boxes"])) for p in d.get("pictures", [])],
+            language=d.get("language", ""),
         ))
     if not out:
         raise FileNotFoundError(f"No templates in {root}: clone meme-dataset there or set MEME_DATASET_DIR")
