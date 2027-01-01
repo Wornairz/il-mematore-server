@@ -1,64 +1,64 @@
 # Second set: templates drawn at random (seed 7), requests written from general knowledge of each meme,
 # without reading its description in the dataset. Harder and less biased than queries.yml.
-- {q: "quando ti impegni un sacco e il risultato fa schifo, ma almeno ci hai provato", kind: usage, expect: [at-least-you-tried]}
-- {q: "la vocina cattiva dentro di me che mi dice di fare la cosa sbagliata", kind: usage, expect: [evil-kermit]}
-- {q: "kermit incappucciato che parla con se stesso", kind: describe, expect: [evil-kermit]}
-- {q: "il grafico a campana dove lo scemo e il genio la pensano uguale", kind: describe, expect: [bell-curve]}
-- {q: "ai miei tempi si stava meglio, vecchio che si lamenta dei giovani", kind: usage, expect: [back-in-my-day, simpsons-grandpa]}
-- {q: "il politico con le muffole che chiede soldi ancora una volta", kind: describe, expect: [bernie-i-am-once-again-asking]}
-- {q: "quando devi chiedere per l'ennesima volta la stessa cosa a qualcuno", kind: usage, expect: [bernie-i-am-once-again-asking]}
-- {q: "una cosa che va di moda adesso, Mugatu di Zoolander", kind: name, expect: [so-hot-right-now]}
-- {q: "quando vorresti mostrare con orgoglio una cosa che però non hai", kind: usage, expect: [this-is-where-id-put-my-trophy]}
-- {q: "il papà di Timmy Turner che indica lo scaffale vuoto", kind: describe, expect: [this-is-where-id-put-my-trophy]}
-- {q: "la faccia stilizzata del cinese che ride", kind: describe, expect: [yao-ming-laugh]}
-- {q: "smettila di provare a far diventare di moda questa cosa, mean girls", kind: name, expect: [stop-trying-to-make-fetch-happen]}
-- {q: "Michael di The Office che urla no dio no ti prego", kind: name, expect: [michael-scott-no-god-no]}
-- {q: "quando torna in ufficio il collega che odi", kind: usage, expect: [michael-scott-no-god-no]}
-- {q: "l'occhio infuocato sulla torre del Signore degli Anelli", kind: describe, expect: [eye-of-sauron]}
-- {q: "il gatto che spia dal buco nel soffitto", kind: describe, expect: [ceiling-cat]}
-- {q: "gatto con gli occhiali e il papillon che fa battute di scienza", kind: describe, expect: [chemistry-cat]}
-- {q: "guardare dalla finestra gli altri che si divertono senza di te", kind: usage, expect: [squidward-window]}
-- {q: "questa è Sparta", kind: name, expect: [sparta-leonidas]}
-- {q: "Willy Wonka che ti prende in giro con un sorrisetto, ma dai raccontami", kind: describe, expect: [creepy-condescending-wonka]}
-- {q: "smettila, fatti aiutare, Michael Jordan", kind: name, expect: [stop-it-get-some-help]}
-- {q: "tizio in giacca che propone uno scambio, io ti do questo e tu mi dai quello", kind: usage, expect: [trade-offer]}
-- {q: "guardami, adesso il capitano sono io", kind: name, expect: [look-at-me]}
-- {q: "quando dici una cosa e cala il silenzio imbarazzante", kind: usage, expect: [awkward-moment-seal]}
-- {q: "la foca con gli occhi sgranati a disagio", kind: describe, expect: [awkward-moment-seal]}
-- {q: "il cuoco turco con gli occhiali che sparge il sale", kind: describe, expect: [salt-bae]}
-- {q: "spongebob che fa l'arcobaleno con le mani", kind: describe, expect: [imagination-spongebob]}
-- {q: "sono io che sbaglio? no, sono gli altri che hanno torto", kind: usage, expect: [principal-skinner]}
-- {q: "Di Caprio col bicchiere che brinda", kind: describe, expect: [leonardo-dicaprio-cheers]}
-- {q: "ti capisco fratello, due omini nudi che si abbracciano", kind: describe, expect: [i-know-that-feel-bro]}
-- {q: "il maestro verde con le orecchie lunghe che parla al contrario", kind: describe, expect: [star-wars-yoda, advice-yoda]}
-- {q: "il sergente di Full Metal Jacket che urla in faccia", kind: describe, expect: [sergeant-hartmann]}
-- {q: "il tiktoker che allarga le mani come a dire era così semplice", kind: describe, expect: [khaby-lame-shrug]}
-- {q: "quando qualcuno complica inutilmente una cosa facilissima", kind: usage, expect: [khaby-lame-shrug]}
-- {q: "togliere la maschera al cattivo e scoprire chi era davvero", kind: usage, expect: [scooby-doo-mask-reveal]}
-- {q: "i vari tipi di mal di testa, con la testa tutta rossa", kind: describe, expect: [types-of-headaches]}
-- {q: "Gandalf che non ha idea di dove si trova", kind: describe, expect: [confused-gandalf]}
-- {q: "Luke che urla nooo quando scopre chi è suo padre", kind: describe, expect: [star-wars-no]}
-- {q: "vantarsi di essere un esperto per aver fatto una cavolata, sono anch'io uno scienziato", kind: usage, expect: [youre-something-of-a-scientist-myself]}
-- {q: "Keanu Reeves triste sulla panchina con il panino", kind: describe, expect: [sad-keanu]}
-- {q: "il cane che vuole che gli tiri la pallina ma non te la dà", kind: describe, expect: [no-take-only-throw]}
-- {q: "quando vuoi una cosa ma non vuoi rinunciare a quello che serve per averla", kind: usage, expect: [no-take-only-throw]}
-- {q: "di Caprio in Django che ride con la sigaretta in mano", kind: describe, expect: [laughing-leo]}
-- {q: "Jack Sparrow, perché è finito il rum", kind: name, expect: [why-is-the-rum-gone]}
-- {q: "la situazione è degenerata in un attimo", kind: usage, expect: [well-that-escalated-quickly]}
-- {q: "il massimo che posso offrirti è una miseria, quello del banco dei pegni", kind: usage, expect: [pawn-stars-best-i-can-do]}
-- {q: "teoria del complotto assurda, e se in realtà fosse tutto finto?", kind: usage, expect: [conspiracy-keanu, charlie-conspiracy]}
-- {q: "gli uomini ricchi in giacca che ridono di gusto di te", kind: describe, expect: [laughing-villains]}
-- {q: "cos'è questo, un centro per formiche? quando una cosa è troppo piccola", kind: name, expect: [what-is-this-a-center-for-ants]}
-- {q: "spiegare a uno le cose sillaba per sillaba e lui le ripete sbagliate", kind: usage, expect: [phoebe-teaching-joey]}
-- {q: "uomo baffuto d'altri tempi che fa cose da vero uomo", kind: describe, expect: [overly-manly-man]}
-- {q: "se fai così ti divertirai malissimo, il maestro di sci di south park", kind: name, expect: [super-cool-ski-instructor]}
-- {q: "Batman che tira uno schiaffo a Robin", kind: describe, expect: [batman-slapping-robin]}
-- {q: "zittire uno che dice una stupidaggine a metà frase", kind: usage, expect: [batman-slapping-robin]}
-- {q: "e se ti dicessi che quello che credevi è falso, Morpheus", kind: name, expect: [what-if-i-told-you]}
-- {q: "Squiddi diventato bellissimo", kind: describe, expect: [handsome-squidward]}
-- {q: "scoprire che gli altri vengono pagati e tu no", kind: usage, expect: [you-guys-are-getting-paid]}
-- {q: "sfida accettata", kind: name, expect: [challenge-accepted]}
-- {q: "cose spinte dette da un panda che ci prova", kind: describe, expect: [pickup-line-panda]}
-- {q: "il cane strafatto con lo sfondo colorato", kind: describe, expect: [high-dog]}
-- {q: "la vita trova sempre un modo, Jurassic Park", kind: name, expect: [life-finds-a-way]}
-- {q: "quando la sveglia suona e hai già perso la voglia di vivere", kind: usage, expect: [alarm-clock]}
+- {q: "quando ti impegni un sacco e il risultato fa schifo, ma almeno ci hai provato", en: "when you try really hard and the result is terrible, but at least you tried", kind: usage, expect: [at-least-you-tried]}
+- {q: "la vocina cattiva dentro di me che mi dice di fare la cosa sbagliata", en: "the evil little voice inside me telling me to do the wrong thing", kind: usage, expect: [evil-kermit]}
+- {q: "kermit incappucciato che parla con se stesso", en: "hooded kermit talking to himself", kind: describe, expect: [evil-kermit]}
+- {q: "il grafico a campana dove lo scemo e il genio la pensano uguale", en: "the bell curve chart where the idiot and the genius think the same", kind: describe, expect: [bell-curve]}
+- {q: "ai miei tempi si stava meglio, vecchio che si lamenta dei giovani", en: "things were better in my day, old man complaining about young people", kind: usage, expect: [back-in-my-day, simpsons-grandpa]}
+- {q: "il politico con le muffole che chiede soldi ancora una volta", en: "the politician with mittens asking for money once again", kind: describe, expect: [bernie-i-am-once-again-asking]}
+- {q: "quando devi chiedere per l'ennesima volta la stessa cosa a qualcuno", en: "when you have to ask someone for the same thing for the umpteenth time", kind: usage, expect: [bernie-i-am-once-again-asking]}
+- {q: "una cosa che va di moda adesso, Mugatu di Zoolander", en: "something that is trendy now, Mugatu from Zoolander", kind: name, expect: [so-hot-right-now]}
+- {q: "quando vorresti mostrare con orgoglio una cosa che però non hai", en: "when you would like to proudly show something that you do not have", kind: usage, expect: [this-is-where-id-put-my-trophy]}
+- {q: "il papà di Timmy Turner che indica lo scaffale vuoto", en: "Timmy Turner's dad pointing at the empty shelf", kind: describe, expect: [this-is-where-id-put-my-trophy]}
+- {q: "la faccia stilizzata del cinese che ride", en: "the stylized face of the Chinese man laughing", kind: describe, expect: [yao-ming-laugh]}
+- {q: "smettila di provare a far diventare di moda questa cosa, mean girls", en: "stop trying to make this thing trendy, mean girls", kind: name, expect: [stop-trying-to-make-fetch-happen]}
+- {q: "Michael di The Office che urla no dio no ti prego", en: "Michael from The Office screaming no god please no", kind: name, expect: [michael-scott-no-god-no]}
+- {q: "quando torna in ufficio il collega che odi", en: "when the colleague you hate comes back to the office", kind: usage, expect: [michael-scott-no-god-no]}
+- {q: "l'occhio infuocato sulla torre del Signore degli Anelli", en: "the flaming eye on the tower from The Lord of the Rings", kind: describe, expect: [eye-of-sauron]}
+- {q: "il gatto che spia dal buco nel soffitto", en: "the cat spying from the hole in the ceiling", kind: describe, expect: [ceiling-cat]}
+- {q: "gatto con gli occhiali e il papillon che fa battute di scienza", en: "cat with glasses and a bow tie making science jokes", kind: describe, expect: [chemistry-cat]}
+- {q: "guardare dalla finestra gli altri che si divertono senza di te", en: "looking out of the window at others having fun without you", kind: usage, expect: [squidward-window]}
+- {q: "questa è Sparta", en: "this is Sparta", kind: name, expect: [sparta-leonidas]}
+- {q: "Willy Wonka che ti prende in giro con un sorrisetto, ma dai raccontami", en: "Willy Wonka making fun of you with a little smile, oh really, tell me more", kind: describe, expect: [creepy-condescending-wonka]}
+- {q: "smettila, fatti aiutare, Michael Jordan", en: "stop it, get some help, Michael Jordan", kind: name, expect: [stop-it-get-some-help]}
+- {q: "tizio in giacca che propone uno scambio, io ti do questo e tu mi dai quello", en: "man in a suit proposing a trade, I give you this and you give me that", kind: usage, expect: [trade-offer]}
+- {q: "guardami, adesso il capitano sono io", en: "look at me, I am the captain now", kind: name, expect: [look-at-me]}
+- {q: "quando dici una cosa e cala il silenzio imbarazzante", en: "when you say something and there is an awkward silence", kind: usage, expect: [awkward-moment-seal]}
+- {q: "la foca con gli occhi sgranati a disagio", en: "the uncomfortable seal with wide open eyes", kind: describe, expect: [awkward-moment-seal]}
+- {q: "il cuoco turco con gli occhiali che sparge il sale", en: "the Turkish chef with glasses sprinkling salt", kind: describe, expect: [salt-bae]}
+- {q: "spongebob che fa l'arcobaleno con le mani", en: "spongebob making a rainbow with his hands", kind: describe, expect: [imagination-spongebob]}
+- {q: "sono io che sbaglio? no, sono gli altri che hanno torto", en: "am I the one who is wrong? no, it is the others who are wrong", kind: usage, expect: [principal-skinner]}
+- {q: "Di Caprio col bicchiere che brinda", en: "Di Caprio raising a glass in a toast", kind: describe, expect: [leonardo-dicaprio-cheers]}
+- {q: "ti capisco fratello, due omini nudi che si abbracciano", en: "I get you brother, two naked little men hugging", kind: describe, expect: [i-know-that-feel-bro]}
+- {q: "il maestro verde con le orecchie lunghe che parla al contrario", en: "the green master with long ears who speaks backwards", kind: describe, expect: [star-wars-yoda, advice-yoda]}
+- {q: "il sergente di Full Metal Jacket che urla in faccia", en: "the sergeant from Full Metal Jacket yelling in someone's face", kind: describe, expect: [sergeant-hartmann]}
+- {q: "il tiktoker che allarga le mani come a dire era così semplice", en: "the tiktoker spreading his hands as if to say it was that simple", kind: describe, expect: [khaby-lame-shrug]}
+- {q: "quando qualcuno complica inutilmente una cosa facilissima", en: "when someone needlessly complicates a very easy thing", kind: usage, expect: [khaby-lame-shrug]}
+- {q: "togliere la maschera al cattivo e scoprire chi era davvero", en: "pulling the mask off the villain and finding out who he really was", kind: usage, expect: [scooby-doo-mask-reveal]}
+- {q: "i vari tipi di mal di testa, con la testa tutta rossa", en: "the different types of headache, with the head all red", kind: describe, expect: [types-of-headaches]}
+- {q: "Gandalf che non ha idea di dove si trova", en: "Gandalf who has no idea where he is", kind: describe, expect: [confused-gandalf]}
+- {q: "Luke che urla nooo quando scopre chi è suo padre", en: "Luke screaming nooo when he finds out who his father is", kind: describe, expect: [star-wars-no]}
+- {q: "vantarsi di essere un esperto per aver fatto una cavolata, sono anch'io uno scienziato", en: "bragging about being an expert for doing something stupid, I am something of a scientist myself", kind: usage, expect: [youre-something-of-a-scientist-myself]}
+- {q: "Keanu Reeves triste sulla panchina con il panino", en: "sad Keanu Reeves on the bench with a sandwich", kind: describe, expect: [sad-keanu]}
+- {q: "il cane che vuole che gli tiri la pallina ma non te la dà", en: "the dog that wants you to throw the ball but will not give it to you", kind: describe, expect: [no-take-only-throw]}
+- {q: "quando vuoi una cosa ma non vuoi rinunciare a quello che serve per averla", en: "when you want something but do not want to give up what it takes to get it", kind: usage, expect: [no-take-only-throw]}
+- {q: "di Caprio in Django che ride con la sigaretta in mano", en: "di Caprio in Django laughing with a cigarette in his hand", kind: describe, expect: [laughing-leo]}
+- {q: "Jack Sparrow, perché è finito il rum", en: "Jack Sparrow, why is the rum gone", kind: name, expect: [why-is-the-rum-gone]}
+- {q: "la situazione è degenerata in un attimo", en: "the situation escalated in an instant", kind: usage, expect: [well-that-escalated-quickly]}
+- {q: "il massimo che posso offrirti è una miseria, quello del banco dei pegni", en: "the most I can offer you is a pittance, the pawn shop guy", kind: usage, expect: [pawn-stars-best-i-can-do]}
+- {q: "teoria del complotto assurda, e se in realtà fosse tutto finto?", en: "absurd conspiracy theory, what if it was actually all fake?", kind: usage, expect: [conspiracy-keanu, charlie-conspiracy]}
+- {q: "gli uomini ricchi in giacca che ridono di gusto di te", en: "rich men in suits laughing heartily at you", kind: describe, expect: [laughing-villains]}
+- {q: "cos'è questo, un centro per formiche? quando una cosa è troppo piccola", en: "what is this, a center for ants? when something is too small", kind: name, expect: [what-is-this-a-center-for-ants]}
+- {q: "spiegare a uno le cose sillaba per sillaba e lui le ripete sbagliate", en: "explaining things to someone syllable by syllable and they repeat them wrong", kind: usage, expect: [phoebe-teaching-joey]}
+- {q: "uomo baffuto d'altri tempi che fa cose da vero uomo", en: "old fashioned man with a moustache doing real man things", kind: describe, expect: [overly-manly-man]}
+- {q: "se fai così ti divertirai malissimo, il maestro di sci di south park", en: "if you do that you are going to have a bad time, the ski instructor from south park", kind: name, expect: [super-cool-ski-instructor]}
+- {q: "Batman che tira uno schiaffo a Robin", en: "Batman slapping Robin", kind: describe, expect: [batman-slapping-robin]}
+- {q: "zittire uno che dice una stupidaggine a metà frase", en: "shutting up someone who says something stupid mid sentence", kind: usage, expect: [batman-slapping-robin]}
+- {q: "e se ti dicessi che quello che credevi è falso, Morpheus", en: "what if I told you that what you believe is false, Morpheus", kind: name, expect: [what-if-i-told-you]}
+- {q: "Squiddi diventato bellissimo", en: "Squidward who has become very handsome", kind: describe, expect: [handsome-squidward]}
+- {q: "scoprire che gli altri vengono pagati e tu no", en: "finding out that the others get paid and you do not", kind: usage, expect: [you-guys-are-getting-paid]}
+- {q: "sfida accettata", en: "challenge accepted", kind: name, expect: [challenge-accepted]}
+- {q: "cose spinte dette da un panda che ci prova", en: "dirty things said by a panda who is hitting on you", kind: describe, expect: [pickup-line-panda]}
+- {q: "il cane strafatto con lo sfondo colorato", en: "the very high dog with the colorful background", kind: describe, expect: [high-dog]}
+- {q: "la vita trova sempre un modo, Jurassic Park", en: "life always finds a way, Jurassic Park", kind: name, expect: [life-finds-a-way]}
+- {q: "quando la sveglia suona e hai già perso la voglia di vivere", en: "when the alarm goes off and you have already lost the will to live", kind: usage, expect: [alarm-clock]}

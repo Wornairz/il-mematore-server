@@ -1,5 +1,5 @@
 # search (mematore/rag)
-fastembed>=0.4
+fastembed>=0.9
 numpy>=1.26
 # drawing (mematore/render), with the user's pictures cut out locally
 Pillow>=10

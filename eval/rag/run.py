@@ -1,6 +1,6 @@
 """How often the right template is among the first results. Only the RAG, no agent.
 
-    python -m eval.rag.run --models minilm e5-large -v
+    python -m eval.rag.run --models gemma e5-large -v
 """
 import argparse
 from collections import defaultdict
@@ -9,17 +9,15 @@ from pathlib import Path
 import yaml
 
 from mematore.catalog import load_templates
-from mematore.rag import MODELS, Index
-from mematore.rag.phrases import load_phrases
+from mematore.rag import DEFAULT_MODEL, MODELS, Index
 
 ap = argparse.ArgumentParser(prog="python -m eval.rag.run")
-ap.add_argument("--models", nargs="+", default=["e5-large"], choices=MODELS)
+ap.add_argument("--models", nargs="+", default=[DEFAULT_MODEL], choices=MODELS)
 ap.add_argument("-v", action="store_true", help="show the misses")
 args = ap.parse_args()
 
 templates = load_templates()
-missing = {t.slug for t in templates} - set(load_phrases())
-print(f"{len(templates)} templates", f"({len(missing)} without Italian phrases: {', '.join(sorted(missing))})" if missing else "")
+print(f"{len(templates)} templates")
 for model in args.models:
     index = Index(templates, model)
     for name in ("queries", "queries_random"):
@@ -28,7 +26,7 @@ for model in args.models:
         for q in queries:
             if not q["expect"]:
                 continue
-            found = [t.slug for t, _ in index.search(q["q"], 10)]
+            found = [t.slug for t, _ in index.search(q["q"], q["en"])]
             rank = next((i for i, slug in enumerate(found, 1) if slug in q["expect"]), 99)
             ranks.append(rank)
             by_kind[q["kind"]].append(rank)

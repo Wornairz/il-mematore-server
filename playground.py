@@ -37,7 +37,7 @@ def choose_template():
     query = st.text_input("Search a meme", placeholder="e.g. the guy looking back at another girl")
     only = st.checkbox("Only memes that take a photo inside")
     if query.strip():
-        found = [t for t, _ in index().search(query, len(templates()))]
+        found = [t for t, _ in index().search(query, k=len(templates()))]
     else:
         found = sorted(templates().values(), key=lambda t: t.name.lower())
     found = [t for t in found if t.pictures or not only][:30 if query.strip() else None]

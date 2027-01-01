@@ -26,7 +26,7 @@ pip install -r requirements.txt
 python -m mematore.rag "the guy sweating in front of two buttons"
 ```
 
-The last command tries the search: the first result must be `two-buttons`. Run it before connecting an app, because the first time it downloads the model (2.2 GB) and builds the index, which takes a few minutes.
+The last command tries the search: the first result must be `two-buttons`. Run it before connecting an app, because the first time it downloads the model (1.2 GB) and builds the index, which takes a few minutes.
 
 ### Connecting it to an app
 
@@ -99,15 +99,17 @@ Cut-outs and faces use two local models (ISNet, 170 MB, and YuNet), downloaded t
 
 ## Tools
 
-- `search_memes(query, n, with_pictures)`: the closest templates by meaning, with description, usage, texts they take, places for pictures and image address.
+- `search_memes(query, english, n, with_pictures)`: the closest templates by meaning, with description, usage, texts they take, places for pictures and image address.
 - `get_template(slug)`: the details of a template and its image.
 - `render_meme(slug, layout, texts, images, extra_picture, position, caption)`: makes the meme and returns it. If a text does not fit, the error says how long it can be. Only the first frame of GIF templates is used. In apps that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) the meme shows up right in the chat with a button to download it (`mematore/viewer.html`).
 
 With `--http`, pictures can only be links, data URIs or uploads, not paths.
 
-## Italian phrases
+## Searching in any language
 
-The dataset is in English, many requests are not. `mematore/rag/phrases_it.txt` adds a few Italian phrases to each meme: who or what it shows and when it is used. A meme added to the dataset is found without them too, but it is worth writing its line; `eval.rag.run` lists the missing ones.
+The dataset is in English, requests are not. `search_memes` takes each request twice: in the user's own words (`query`) and in English (`english`), translated by the model that calls it. The English finds most memes; the original words find names and catchphrases that a translation loses, such as a meme that only exists in Italian. There is nothing to write for a new meme or a new language.
+
+The search model is [EmbeddingGemma](https://huggingface.co/google/embeddinggemma-300m), which runs on your computer and is released under the [Gemma terms](https://ai.google.dev/gemma/terms).
 
 ## Playground
 
@@ -141,7 +143,7 @@ All optional.
 | `MEME_DATASET_DIR` | server, playground | the folder of `meme-dataset`, if it is not next to this one |
 | `MEME_PHOTOS_DIR` | server, playground | the folder where photos given by name are searched, in place of Downloads, Desktop and Pictures |
 | `MEME_IMAGES_URL` | server | the web address of the template images, given in the search results |
-| `EMBEDDING_MODEL` | server, playground | the search model: `e5-large` (default), or `mpnet`, `minilm` or `potion`, smaller and less accurate |
+| `EMBEDDING_MODEL` | server, playground | the search model: `gemma` (default), `e5-large`, bigger, or `mpnet`, `minilm` or `potion`, smaller and less accurate |
 | `PUBLIC_URL` | server with `--http` | the address where the server is reachable from the internet |
 
 ## Tests

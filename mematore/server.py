@@ -38,8 +38,9 @@ Il Mematore finds meme templates, writes texts on them and adds the user's own p
 
 Finding: people name a meme, describe its picture, or describe the situation they want a meme for.
 search_memes returns the closest templates, which may all be wrong: judge them by what they show and what they are
-for. If none convinces you, search again with different words, in English too. If the meme they want is not there,
-say so instead of passing off another one. If the request is vague, propose up to 3 memes rather than asking.
+for. Give it both the user's own words and a faithful English translation: names and catchphrases are found by the
+former, the rest by the latter. If none convinces you, search again with different words. If the meme they want is not
+there, say so instead of passing off another one. If the request is vague, propose up to 3 memes rather than asking.
 
 Making: pick the template, put each text in the role it belongs to and call render_meme. Keep the user's words; if a
 text does not fit, shorten it and say so. If they leave the texts to you, write them short.
@@ -179,12 +180,14 @@ mcp = MCPServer("il-mematore", title="Il Mematore", instructions=INSTRUCTIONS, e
 
 @mcp.tool(annotations=READ_ONLY)
 def search_memes(
-    query: Annotated[str, Field(description="What the meme shows or when it is used, in any language", min_length=1)],
+    query: Annotated[str, Field(description="The request in the user's own words and language, as they wrote it", min_length=1)],
+    english: Annotated[str, Field(description="The same request translated into English, or the same text if it is "
+                                              "already in English", min_length=1)],
     n: Annotated[int, Field(description="How many candidates to return", ge=1, le=20)] = 10,
     with_pictures: Annotated[bool, Field(description="Only templates where the user's picture can go inside")] = False,
 ) -> list[dict]:
     """Search the meme templates by meaning. Returns the closest ones, best first, with the texts each one takes."""
-    found = [t for t, _ in _index().search(query, len(_templates()) if with_pictures else n)]
+    found = [t for t, _ in _index().search(query, english, len(_templates()) if with_pictures else n)]
     if with_pictures:
         found = [t for t in found if t.pictures][:n]
     return [{**_summary(t), "layouts": t.roles()} for t in found]
